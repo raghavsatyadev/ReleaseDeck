@@ -1,0 +1,191 @@
+{
+  "formatVersion": 1,
+  "database": {
+    "version": 1,
+    "identityHash": "cb0c54eca9508b40f5565d0b8dcf4c27",
+    "entities": [
+      {
+        "tableName": "tracked_app",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `name` TEXT NOT NULL, `repo` TEXT NOT NULL, `source` TEXT NOT NULL, `registryName` TEXT, `assetPattern` TEXT, `installMode` TEXT NOT NULL, `targetDir` TEXT, `installArgs` TEXT NOT NULL, `includePrereleases` INTEGER NOT NULL, `installedVersion` TEXT, `installedTag` TEXT, `latestTag` TEXT, `latestName` TEXT, `latestNotes` TEXT NOT NULL, `latestPublishedAt` TEXT, `latestUrl` TEXT, `assetName` TEXT, `assetUrl` TEXT, `assetSize` INTEGER NOT NULL, `assetSha256` TEXT, `checkedAt` INTEGER NOT NULL, `error` TEXT, `needsCheck` INTEGER NOT NULL, `skippedTag` TEXT, `addedAt` INTEGER NOT NULL, PRIMARY KEY(`id`))",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "name",
+            "columnName": "name",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "repo",
+            "columnName": "repo",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "source",
+            "columnName": "source",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "registryName",
+            "columnName": "registryName",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "assetPattern",
+            "columnName": "assetPattern",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "installMode",
+            "columnName": "installMode",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "targetDir",
+            "columnName": "targetDir",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "installArgs",
+            "columnName": "installArgs",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "includePrereleases",
+            "columnName": "includePrereleases",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "installedVersion",
+            "columnName": "installedVersion",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "installedTag",
+            "columnName": "installedTag",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "latestTag",
+            "columnName": "latestTag",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "latestName",
+            "columnName": "latestName",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "latestNotes",
+            "columnName": "latestNotes",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "latestPublishedAt",
+            "columnName": "latestPublishedAt",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "latestUrl",
+            "columnName": "latestUrl",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "assetName",
+            "columnName": "assetName",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "assetUrl",
+            "columnName": "assetUrl",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "assetSize",
+            "columnName": "assetSize",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "assetSha256",
+            "columnName": "assetSha256",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "checkedAt",
+            "columnName": "checkedAt",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "error",
+            "columnName": "error",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "needsCheck",
+            "columnName": "needsCheck",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "skippedTag",
+            "columnName": "skippedTag",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "addedAt",
+            "columnName": "addedAt",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "id"
+          ]
+        }
+      },
+      {
+        "tableName": "github_account",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER NOT NULL, `token` TEXT NOT NULL, PRIMARY KEY(`id`))",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "token",
+            "columnName": "token",
+            "affinity": "TEXT",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "id"
+          ]
+        }
+      }
+    ],
+    "setupQueries": [
+      "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'cb0c54eca9508b40f5565d0b8dcf4c27')"
+    ]
+  }
+}

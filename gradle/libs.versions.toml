@@ -1,0 +1,19 @@
+# Shared versions, libraries, plugins and bundles come from the AppKit catalog (`appkit.*`,
+# com.github.raghavsatyadev.AppKit:catalog, see settings.gradle.kts). Only ReleaseDeck's identity
+# lives here.
+
+[versions]
+appName = "ReleaseDeck"
+nameSpace = "io.github.raghavsatyadev.releasedeck"
+sharedNameSpace = "io.github.raghavsatyadev.releasedeck.shared"
+appId = "io.github.raghavsatyadev.releasedeck"
+
+targetSdk = "37"
+minSdk = "29"
+compileSdk = "37"
+buildTools = "37.0.0"
+
+versionCode = "1"
+versionName = "1.0.0"
+# Desktop installers (MSI) need MAJOR > 0. Keep it equal to versionName.
+desktopPackageVersion = "1.0.0"
