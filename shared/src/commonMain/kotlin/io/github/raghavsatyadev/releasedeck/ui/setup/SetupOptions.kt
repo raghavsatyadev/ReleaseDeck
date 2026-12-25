@@ -21,7 +21,12 @@ import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -43,13 +48,33 @@ import io.github.raghavsatyadev.releasedeck.ui.theme.DeckIcons
 import io.github.raghavsatyadev.releasedeck.ui.theme.DeckPreview
 import io.github.raghavsatyadev.releasedeck.ui.theme.segmentedItemShape
 
+private const val DEFAULT_VISIBLE_FILES = 4
+
 /** A repository can stop publishing a file, so every row names the release it is from. */
 @Composable
 fun FileList(files: List<AssetDto>, releases: List<ReleaseDto>, chosen: AssetDto?, onChoose: (AssetDto) -> Unit) {
-  Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-    files.forEachIndexed { i, file ->
-      val tag = releases.firstOrNull { file in it.assets }?.tag
-      Choice(file.name, listOfNotNull(tag, sizeText(file.size)).joinToString(" · "), file == chosen, i, files.size) { onChoose(file) }
+  var expanded by remember(files) { mutableStateOf(false) }
+  val canCollapse = files.size > DEFAULT_VISIBLE_FILES
+  val visible =
+    if (!canCollapse || expanded) {
+      files
+    } else {
+      val top = files.take(DEFAULT_VISIBLE_FILES)
+      if (chosen == null || chosen in top || chosen !in files) top
+      else files.take(DEFAULT_VISIBLE_FILES - 1) + chosen
+    }
+  Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+      visible.forEachIndexed { i, file ->
+        val tag = releases.firstOrNull { file in it.assets }?.tag
+        Choice(file.name, listOfNotNull(tag, sizeText(file.size)).joinToString(" · "), file == chosen, i, visible.size) { onChoose(file) }
+      }
+    }
+    if (canCollapse) {
+      val hidden = files.size - visible.size
+      TextButton(onClick = { expanded = !expanded }) {
+        Text(if (expanded) "Show fewer files" else "Show $hidden more ${if (hidden == 1) "file" else "files"}")
+      }
     }
   }
 }

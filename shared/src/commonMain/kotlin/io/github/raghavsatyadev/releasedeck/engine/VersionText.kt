@@ -7,7 +7,9 @@ object VersionText {
   private val dotted = Regex("(?<![\\dxX])\\d+(?:[._]\\d+)+$SUFFIX", RegexOption.IGNORE_CASE)
   private val single = Regex("(?<![A-Za-z0-9])v?(\\d+$SUFFIX)(?![A-Za-z0-9])", RegexOption.IGNORE_CASE)
   private val anyNumber = Regex("\\d+")
-  private const val ANY_VERSION = "\\d+(?:[._-]\\d+)*$SUFFIX(?:\\+[A-Za-z0-9.]+)?"
+  private const val REVISION_SHA = "[._-]r\\d+\\.[0-9a-f]{6,40}"
+  private val starredRevision = Regex("\\*$REVISION_SHA(?![A-Za-z0-9])", RegexOption.IGNORE_CASE)
+  private const val ANY_VERSION = "\\d+(?:[._-]\\d+)*$SUFFIX(?:$REVISION_SHA)?(?:\\+[A-Za-z0-9.]+)?"
 
   /** The version in [text] ("app-v1.2.0-beta1" gives "1.2.0-beta1"), or null when it has none. */
   fun extract(text: String?): String? {
@@ -46,7 +48,7 @@ object VersionText {
       if (joined.length >= 4) out = out.replace(Regex("(?<!\\d)$joined(?!\\d)"), "*")
     }
     val extension = out.substringAfterLast('.', "")
-    val stem = out.removeSuffix(".$extension")
+    val stem = out.removeSuffix(".$extension").replace(starredRevision, "*")
     val starred = stem.replace(dotted, "*").let { if (tagVersion != null) replaceWord(it, tagVersion) else it }
     return if (extension.isEmpty()) starred else "$starred.$extension"
   }

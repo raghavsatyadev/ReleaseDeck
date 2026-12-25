@@ -3,6 +3,7 @@
 package io.github.raghavsatyadev.releasedeck.ui.setup
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -10,6 +11,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
@@ -17,10 +19,12 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -51,9 +55,33 @@ import io.github.raghavsatyadev.releasedeck.ui.theme.DeckPreview
 @Composable
 fun SetupScreen(state: SetupState, isDesktop: Boolean, actions: SetupActions) {
   val title = if (state.editing != null) "Edit ${state.editing.name}" else state.installed?.let { "Link ${it.name}" } ?: "Add something else"
-  Scaffold(topBar = { DeckTopBar(title, actions.onBack) }) { padding ->
+  val scrollState = rememberScrollState()
+  val showSave = state.loadedRepo != null || state.editing != null
+  Scaffold(
+    topBar = { DeckTopBar(title, actions.onBack) },
+    bottomBar = {
+      if (showSave) {
+        Surface(color = MaterialTheme.colorScheme.surface) {
+          Column(Modifier.fillMaxWidth().navigationBarsPadding()) {
+            if (scrollState.canScrollForward) {
+              HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+            }
+            Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), contentAlignment = Alignment.Center) {
+              MainButton(
+                if (state.editing != null) "Save changes" else "Follow this app",
+                actions.onSave,
+                Modifier.widthIn(max = 712.dp).fillMaxWidth(),
+                icon = DeckIcons.CheckCircle,
+                enabled = state.canSave,
+              )
+            }
+          }
+        }
+      }
+    },
+  ) { padding ->
     Column(
-      Modifier.fillMaxSize().padding(padding).imePadding().verticalScroll(rememberScrollState()).padding(16.dp),
+      Modifier.fillMaxSize().padding(padding).imePadding().verticalScroll(scrollState).padding(16.dp),
       horizontalAlignment = Alignment.CenterHorizontally,
     ) {
       Column(Modifier.widthIn(max = 712.dp).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -62,15 +90,6 @@ fun SetupScreen(state: SetupState, isDesktop: Boolean, actions: SetupActions) {
         state.results?.let { Results(it, actions.onChooseRepo) }
         if (state.loadedRepo != null) FileSection(state, actions)
         if (isDesktop && (state.loadedRepo != null || state.editing != null)) DesktopSection(state, actions)
-        if (state.loadedRepo != null || state.editing != null) {
-          MainButton(
-            if (state.editing != null) "Save changes" else "Follow this app",
-            actions.onSave,
-            Modifier.fillMaxWidth(),
-            icon = DeckIcons.CheckCircle,
-            enabled = state.canSave,
-          )
-        }
       }
     }
   }
