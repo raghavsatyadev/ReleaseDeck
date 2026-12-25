@@ -38,8 +38,8 @@
 
 ## Install
 
-1. **Android 10 or newer:** open [Releases](../../releases) and download `ReleaseDeck-1.0.0-arm64-v8a.apk` (`arm64-v8a` fits almost every modern phone). Also published: `armeabi-v7a`, `x86` and `x86_64` APKs, plus `SHA256SUMS.txt` to verify downloads.
-2. **Windows 10 or 11:** open [Releases](../../releases) and download `ReleaseDeck-1.0.0.msi` (or `ReleaseDeck-1.0.0.exe`). Verify with `SHA256SUMS.txt` if you like. Files are not signed with a paid certificate, so Windows SmartScreen may show a warning the first time.
+1. **Android 10 or newer:** open [Releases](../../releases) and download `ReleaseDeck-1.0.1-arm64-v8a.apk` (`arm64-v8a` fits almost every modern phone). Also published: `armeabi-v7a`, `x86` and `x86_64` APKs, plus `SHA256SUMS.txt` to verify downloads.
+2. **Windows 10 or 11:** open [Releases](../../releases) and download `ReleaseDeck-1.0.1.msi` (or `ReleaseDeck-1.0.1.exe`). Verify with `SHA256SUMS.txt` if you like. Files are not signed with a paid certificate, so Windows SmartScreen may show a warning the first time.
 3. Follow the short setup guide on first launch, then tap **Add apps** to follow your installed GitHub Releases apps.
 
 ## What it does
