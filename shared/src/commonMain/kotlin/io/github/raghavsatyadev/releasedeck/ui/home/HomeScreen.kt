@@ -41,10 +41,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import io.github.raghavsatyadev.appkit.components.EmptyState
 import io.github.raghavsatyadev.appkit.components.ErrorState
 import io.github.raghavsatyadev.appkit.components.LoadingState
+import io.github.raghavsatyadev.appkit.motion.AppMotion
+import io.github.raghavsatyadev.appkit.motion.animationsEnabled
 import io.github.raghavsatyadev.appkit.nav3.sharedContainer
 import io.github.raghavsatyadev.appkit.theme.AppThemeMode
 import io.github.raghavsatyadev.appkit.theme.ui.ExpressiveThemeToggleButton
@@ -153,6 +156,7 @@ private fun AppList(
   morph: Boolean,
 ) {
   val sections = remember(state.apps) { sections(state.apps) }
+  val motion = animationsEnabled()
   val bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
   Box(modifier.fillMaxSize()) {
     LazyColumn(
@@ -161,7 +165,7 @@ private fun AppList(
       verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
       item(key = "check") { CheckCard(state, actions.onCheck, Modifier.fillMaxWidth()) }
-      sections.forEach { section(it, state, selected, actions, onOpen, morph) }
+      sections.forEach { section(it, state, selected, actions, onOpen, morph, motion) }
     }
     ExtendedFloatingActionButton(
       onClick = onAdd,
@@ -180,11 +184,15 @@ private fun LazyListScope.section(
   actions: DeckActions,
   onOpen: (String) -> Unit,
   morph: Boolean,
+  motion: Boolean,
 ) {
+  // An app that finishes updating changes section on the next real status refresh; this spring
+  // carries the card over to "Up to date". Snapped when motion is reduced. Taps are never held.
+  val placement = AppMotion.spatialOrSnap<IntOffset>(motion)
   item(key = section.title) {
     SectionHeader(
       "${section.title} (${section.apps.size})",
-      Modifier.animateItem().padding(top = 14.dp, bottom = 6.dp),
+      Modifier.animateItem(placementSpec = placement).padding(top = 14.dp, bottom = 6.dp),
       action =
         if (section.title == UPDATES && state.updatable.size > 1) ({ MainButton("Update all", actions.onUpdateAll, icon = DeckIcons.Download) })
         else null,
@@ -201,7 +209,7 @@ private fun LazyListScope.section(
       onUpdate = { actions.onUpdate(app.id) },
       onCancel = { actions.onCancel(app.id) },
       onDismissJob = { actions.onDismissJob(app.id) },
-      modifier = Modifier.animateItem().then(if (morph) Modifier.sharedContainer("app-${app.id}") else Modifier),
+      modifier = Modifier.animateItem(placementSpec = placement).then(if (morph) Modifier.sharedContainer("app-${app.id}") else Modifier),
     )
   }
 }
