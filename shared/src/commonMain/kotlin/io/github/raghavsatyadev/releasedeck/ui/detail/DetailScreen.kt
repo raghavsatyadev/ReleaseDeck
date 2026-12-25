@@ -91,7 +91,7 @@ fun DetailContent(
       if (app.latestTag != null) {
         DeckCard {
           CardTitle(app.latestName?.takeIf { it.isNotBlank() } ?: app.latestTag, dateText(app.latestPublishedAt)?.let { "Released $it" })
-          ReleaseNotes(app.latestNotes)
+          ReleaseNotes(app.latestNotes, onOpenUrl = actions.onOpenUrl)
         }
       }
       ManageGroup(app, actions, onEdit, onRemoved)
