@@ -51,6 +51,9 @@ class DesktopPlatform(dataDir: File) : DeckPlatform {
   override suspend fun installedVersion(app: TrackedApp): String? =
     withContext(Dispatchers.IO) { app.registryName?.let { programs.find(it) }?.let { it.version ?: UNKNOWN } }
 
+  /** Windows keeps no copy of the installer to compare. */
+  override suspend fun installedSha256(app: TrackedApp): String? = null
+
   override suspend fun icon(app: TrackedApp): ImageBitmap? =
     withContext(Dispatchers.IO) { app.registryName?.let { programs.find(it) }?.let(::iconOf) }
 

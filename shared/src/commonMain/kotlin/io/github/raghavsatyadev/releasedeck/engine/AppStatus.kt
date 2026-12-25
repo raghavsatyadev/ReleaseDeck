@@ -30,7 +30,8 @@ fun TrackedApp.status(): AppStatus {
     }
   }
   if (latest == installedTag) return if (error != null) AppStatus.ERROR else AppStatus.UP_TO_DATE
-  val order = VersionText.compare(latest, if (source == VersionSource.RELEASE) installedTag else installedVersion)
+  // A known tag wins: the version an app reports may have nothing to do with its tags.
+  val order = VersionText.compare(latest, installedTag ?: installedVersion)
   return when {
     order != null && order <= 0 -> if (error != null) AppStatus.ERROR else AppStatus.UP_TO_DATE
     latest == skippedTag -> AppStatus.SKIPPED
@@ -42,7 +43,12 @@ fun TrackedApp.status(): AppStatus {
 
 /** The installed version as shown to the user. */
 val TrackedApp.shownVersion: String?
-  get() = installedVersion ?: installedTag?.let { VersionText.extract(it) ?: it }
+  get() {
+    val tag = installedTag?.let { VersionText.extract(it) ?: it }
+    val reported = installedVersion ?: return tag
+    // On Android the tag is shown when the app's own version does not fit it.
+    return if (tag != null && source == VersionSource.ANDROID && VersionText.compare(tag, reported) != 0) tag else reported
+  }
 
 val TrackedApp.shownLatest: String?
   get() = latestTag?.let { VersionText.extract(it) ?: it }

@@ -46,7 +46,7 @@ class DeckServices(
       prefs = prefs,
       repository = repository,
       platform = platform,
-      runner = CheckRunner(prefs, repository, github, picker, now),
+      runner = CheckRunner(prefs, repository, github, picker, versions, now),
       queue = UpdateQueue(repository, versions, platform, Downloader(userAgent), scope),
       versions = versions,
       scope = scope,
@@ -55,7 +55,7 @@ class DeckServices(
 
   val add = AddController(repository, platform, engine, scope, now)
 
-  val setup = SetupController(repository, github, picker, platform, scope, now)
+  val setup = SetupController(repository, github, picker, versions, platform, scope, now)
 
   suspend fun shutdown() {
     scope.coroutineContext.job.cancelAndJoin()

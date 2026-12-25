@@ -5,6 +5,9 @@ import android.content.pm.PackageInfo
 import android.content.pm.PackageManager
 import android.content.pm.SigningInfo
 import android.os.Build
+import java.io.File
+import java.io.IOException
+import java.security.MessageDigest
 
 /** Compares a downloaded APK with the installed app before Android is asked to install it. */
 class ApkInspector(private val context: Context) {
@@ -25,13 +28,23 @@ class ApkInspector(private val context: Context) {
         "Signed with a different key than the installed app, so Android refuses it"
       )
     }
-    if (apk.longVersionCode == installed.longVersionCode) return InstallResult.SameVersion
+    // Some apps never raise their version code, so only the same file counts as installed already.
+    if (apk.longVersionCode == installed.longVersionCode && sameFile(installed, File(path))) return InstallResult.SameVersion
     if (apk.longVersionCode < installed.longVersionCode) {
       return InstallResult.Failed("The file is older than the installed app (${apk.versionName})")
     }
     val minSdk = apk.applicationInfo?.minSdkVersion ?: 0
     if (minSdk > Build.VERSION.SDK_INT) return InstallResult.Failed("This release needs a newer Android version")
     return null
+  }
+
+  private fun sameFile(installed: PackageInfo, apk: File): Boolean {
+    val current = installed.applicationInfo?.sourceDir?.let(::File) ?: return false
+    return try {
+      current.length() == apk.length() && current.sha256() == apk.sha256()
+    } catch (_: IOException) {
+      false
+    }
   }
 
   private fun info(packageName: String): PackageInfo? =
@@ -50,4 +63,18 @@ class ApkInspector(private val context: Context) {
     val history = apk.signingCertificateHistory ?: apk.apkContentsSigners
     return history.any { it == current }
   }
+}
+
+/** Lower-case hex. */
+internal fun File.sha256(): String {
+  val digest = MessageDigest.getInstance("SHA-256")
+  inputStream().use { input ->
+    val buffer = ByteArray(256 * 1024)
+    while (true) {
+      val count = input.read(buffer)
+      if (count < 0) break
+      digest.update(buffer, 0, count)
+    }
+  }
+  return digest.digest().joinToString("") { "%02x".format(it) }
 }

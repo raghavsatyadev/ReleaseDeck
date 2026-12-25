@@ -21,6 +21,7 @@ class CheckRunner(
   private val repository: DeckRepository,
   private val github: GitHubApi,
   private val picker: AssetPicker,
+  private val versions: InstalledVersions,
   private val now: () -> Long,
 ) {
   /** Done and total while a check runs. */
@@ -57,7 +58,12 @@ class CheckRunner(
     try {
       val releases = github.releases(app.repo, token)
       answered(daily)
-      repository.update(app.id) { if (it.repo == app.repo) it.withReleases(releases, picker, now()) else it }
+      val installed = versions.releaseTag(app, releases)
+      repository.update(app.id) {
+        if (it.repo != app.repo) return@update it
+        val checked = it.withReleases(releases, picker, now())
+        if (installed != null && it.installedVersion == app.installedVersion) checked.copy(installedTag = installed) else checked
+      }
     } catch (e: CancellationException) {
       throw e
     } catch (e: GitHubException.RateLimited) {

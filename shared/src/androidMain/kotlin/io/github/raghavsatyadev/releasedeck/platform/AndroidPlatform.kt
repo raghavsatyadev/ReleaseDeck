@@ -14,6 +14,7 @@ import io.github.raghavsatyadev.appkit.diagnostics.DiagnosticsManager
 import io.github.raghavsatyadev.releasedeck.model.InstalledApp
 import io.github.raghavsatyadev.releasedeck.model.TrackedApp
 import java.io.File
+import java.io.IOException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -64,6 +65,20 @@ class AndroidPlatform(private val context: Context, private val foreground: Fore
       }
     }
 
+  override suspend fun installedSha256(app: TrackedApp): String? =
+    withContext(Dispatchers.IO) {
+      try {
+        val info = packages.getApplicationInfo(app.id, 0)
+        // Split installs (app bundles) never equal one release file.
+        if (info.splitSourceDirs.isNullOrEmpty()) File(info.sourceDir).sha256() else null
+      } catch (_: PackageManager.NameNotFoundException) {
+        null
+      } catch (e: IOException) {
+        DiagnosticsManager.recordNonFatal("Platform", "The APK of ${app.id} could not be read", e)
+        null
+      }
+    }
+
   override suspend fun icon(app: TrackedApp): ImageBitmap? = icon(app.id)
 
   override suspend fun installedIcon(app: InstalledApp): ImageBitmap? = icon(app.id)
@@ -82,11 +97,11 @@ class AndroidPlatform(private val context: Context, private val foreground: Fore
   override suspend fun install(app: TrackedApp, path: String, onPhase: (InstallPhase) -> Unit): InstallResult {
     onPhase(InstallPhase.VERIFYING)
     withContext(Dispatchers.IO) { inspector.problem(app.id, path) }?.let { return it }
-    return installer.install(app.id, File(path), { versionCode(app.id) }, onPhase)
+    return installer.install(app.id, File(path), { updatedAt(app.id) }, onPhase)
   }
 
-  private fun versionCode(packageName: String): Long? =
-    runCatching { packages.getPackageInfo(packageName, 0).longVersionCode }.getOrNull()
+  private fun updatedAt(packageName: String): Long? =
+    runCatching { packages.getPackageInfo(packageName, 0).lastUpdateTime }.getOrNull()
 
   override fun openUrl(url: String) = open(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
 

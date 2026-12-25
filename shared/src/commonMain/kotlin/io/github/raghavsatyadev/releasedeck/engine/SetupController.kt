@@ -23,6 +23,7 @@ class SetupController(
   private val repository: DeckRepository,
   private val github: GitHubApi,
   private val picker: AssetPicker,
+  private val versions: InstalledVersions,
   private val platform: DeckPlatform,
   private val scope: CoroutineScope,
   private val now: () -> Long,
@@ -128,6 +129,7 @@ class SetupController(
     _state.update { it.copy(saving = true) }
     scope.launch {
       val base = form.editing ?: newApp(form.installed, repo, platform.isDesktop, now())
+      val installed = if (form.loadedRepo == repo) versions.releaseTag(base, form.releases) else null
       val change = { app: TrackedApp ->
         val moved = app.source != form.source || app.repo != repo
         val edited =
@@ -140,7 +142,7 @@ class SetupController(
             installMode = form.installMode,
             targetDir = form.targetDir.takeIf { form.needsFolder },
             installArgs = form.installArgs.trim(),
-            installedTag = app.installedTag.takeUnless { moved },
+            installedTag = installed ?: app.installedTag.takeUnless { moved },
             skippedTag = app.skippedTag.takeUnless { moved },
           )
         // Without freshly loaded releases the saved ones stay.

@@ -41,6 +41,9 @@ interface DeckPlatform {
   /** The version installed now, or null when the app is gone. Not used for RELEASE sources. */
   suspend fun installedVersion(app: TrackedApp): String?
 
+  /** SHA-256 of the installed file in lower-case hex; null when it is not one downloadable file. */
+  suspend fun installedSha256(app: TrackedApp): String?
+
   suspend fun icon(app: TrackedApp): ImageBitmap?
 
   suspend fun installedIcon(app: InstalledApp): ImageBitmap?

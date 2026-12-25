@@ -26,14 +26,14 @@ class ApkInstaller(private val context: Context, private val foreground: Foregro
   private val installer
     get() = context.packageManager.packageInstaller
 
-  /** [currentVersion] reads the version code of the app now, to notice an install without an answer. */
+  /** [updatedAt] reads when the app was last installed, to notice an install without an answer. */
   suspend fun install(
     packageName: String,
     apk: File,
-    currentVersion: () -> Long?,
+    updatedAt: () -> Long?,
     onPhase: (InstallPhase) -> Unit,
   ): InstallResult {
-    val before = currentVersion()
+    val before = updatedAt()
     val action = "${context.packageName}.INSTALL_RESULT.${UUID.randomUUID()}"
     val answers = Channel<Intent>(Channel.UNLIMITED)
     val receiver =
@@ -51,7 +51,7 @@ class ApkInstaller(private val context: Context, private val foreground: Foregro
       commit(sessionId, action)
       var result: InstallResult? = null
       while (result == null) {
-        val answer = nextAnswer(answers) { currentVersion() != before } ?: return InstallResult.Cancelled
+        val answer = nextAnswer(answers) { updatedAt() != before } ?: return InstallResult.Cancelled
         if (answer === INSTALLED) {
           ended = true
           return InstallResult.Installed
