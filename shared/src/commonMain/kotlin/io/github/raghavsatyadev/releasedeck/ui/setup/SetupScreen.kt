@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
@@ -62,7 +63,7 @@ fun SetupScreen(state: SetupState, isDesktop: Boolean, actions: SetupActions) {
     bottomBar = {
       if (showSave) {
         Surface(color = MaterialTheme.colorScheme.surface) {
-          Column(Modifier.fillMaxWidth().navigationBarsPadding()) {
+          Column(Modifier.fillMaxWidth().navigationBarsPadding().imePadding()) {
             if (scrollState.canScrollForward) {
               HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
             }
@@ -81,7 +82,7 @@ fun SetupScreen(state: SetupState, isDesktop: Boolean, actions: SetupActions) {
     },
   ) { padding ->
     Column(
-      Modifier.fillMaxSize().padding(padding).imePadding().verticalScroll(scrollState).padding(16.dp),
+      Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).imePadding().verticalScroll(scrollState).padding(16.dp),
       horizontalAlignment = Alignment.CenterHorizontally,
     ) {
       Column(Modifier.widthIn(max = 712.dp).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(16.dp)) {

@@ -17,6 +17,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 
@@ -79,7 +80,13 @@ class DeckEngine(
       .stateIn(scope, SharingStarted.WhileSubscribed(5_000), DeckState())
 
   fun start() {
-    queue.start()
+    queue.start { updated ->
+      stored.update { current ->
+        current.apps?.let { list ->
+          current.copy(apps = list.map { if (it.id == updated.id) updated else it })
+        } ?: current
+      }
+    }
     open()
   }
 

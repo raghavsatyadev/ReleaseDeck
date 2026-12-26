@@ -3,6 +3,7 @@
 package io.github.raghavsatyadev.releasedeck.ui.components
 
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -40,10 +41,12 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import io.github.raghavsatyadev.appkit.motion.AppMotion
+import io.github.raghavsatyadev.appkit.motion.animationsEnabled
 import io.github.raghavsatyadev.releasedeck.ui.theme.DeckIcons
 import io.github.raghavsatyadev.releasedeck.ui.theme.DeckPreview
-import io.github.raghavsatyadev.releasedeck.ui.theme.segmentedItemShape
 
 /** The bar of every screen behind Home. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -116,7 +119,11 @@ fun GroupRow(
       if (selected) scheme.secondaryContainer else scheme.surfaceContainerLow,
       MaterialTheme.motionScheme.defaultEffectsSpec(),
     )
-  Surface(modifier.fillMaxWidth(), shape = segmentedItemShape(index, count), color = container) {
+  val radiusSpec = AppMotion.effectsOrSnap<Dp>(animationsEnabled())
+  val topRadius by animateDpAsState(if (count <= 1 || index == 0) 24.dp else 4.dp, radiusSpec, label = "topRadius")
+  val bottomRadius by animateDpAsState(if (count <= 1 || index == count - 1) 24.dp else 4.dp, radiusSpec, label = "bottomRadius")
+  val shape = RoundedCornerShape(topStart = topRadius, topEnd = topRadius, bottomStart = bottomRadius, bottomEnd = bottomRadius)
+  Surface(modifier.fillMaxWidth(), shape = shape, color = container) {
     Column((if (onClick == null) Modifier else Modifier.clickable(onClick = onClick)).padding(horizontal = 14.dp, vertical = 12.dp)) {
       Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
         leading?.invoke()

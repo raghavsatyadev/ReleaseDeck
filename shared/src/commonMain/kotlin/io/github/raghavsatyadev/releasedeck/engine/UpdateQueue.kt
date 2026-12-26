@@ -31,8 +31,10 @@ class UpdateQueue(
 
   private val wake = Channel<Unit>(Channel.CONFLATED)
   @Volatile private var current: Pair<String, Job>? = null
+  @Volatile private var onInstalled: (TrackedApp) -> Unit = {}
 
-  fun start() {
+  fun start(onInstalled: (TrackedApp) -> Unit = {}) {
+    this.onInstalled = onInstalled
     scope.launch {
       for (signal in wake) {
         while (true) {
@@ -151,12 +153,12 @@ class UpdateQueue(
     when (result) {
       InstallResult.Installed,
       InstallResult.SameVersion -> {
-        versions.installed(app)
+        versions.installed(app)?.let(onInstalled)
         clear(app.id)
       }
       InstallResult.Cancelled -> clear(app.id)
       InstallResult.RestartNeeded -> {
-        versions.installed(app)
+        versions.installed(app)?.let(onInstalled)
         show(app.id, UpdateJob.Note("Restart Windows to finish this update"))
       }
       InstallResult.Unverified ->

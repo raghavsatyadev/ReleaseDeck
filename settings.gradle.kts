@@ -22,7 +22,7 @@ dependencyResolutionManagement {
     maven("https://jitpack.io") { content { includeGroup("com.github.raghavsatyadev.AppKit") } }
   }
   // Shared versions, plugins and AppKit modules; only the app identity lives in gradle/libs.versions.toml.
-  versionCatalogs { create("appkit") { from("com.github.raghavsatyadev.AppKit:catalog:0.2.29") } }
+  versionCatalogs { create("appkit") { from("com.github.raghavsatyadev.AppKit:catalog:0.2.30") } }
 }
 
 rootProject.name = "ReleaseDeck"

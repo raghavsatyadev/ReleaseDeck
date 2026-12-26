@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -32,6 +33,8 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -116,7 +119,8 @@ private fun NoApps(onAdd: () -> Unit) {
 @Composable
 private fun TwoPanes(state: DeckState, actions: DeckActions, onEdit: (TrackedApp) -> Unit, onAdd: () -> Unit) {
   var chosen by rememberSaveable { mutableStateOf<String?>(null) }
-  val app = chosen?.let(state::app) ?: state.updatable.firstOrNull() ?: state.apps.first()
+  val app = chosen?.let(state::app) ?: state.apps.firstOrNull { it.status() == AppStatus.UPDATE } ?: state.apps.first()
+  LaunchedEffect(app.id) { chosen = app.id }
   Row(Modifier.fillMaxSize()) {
     AppList(state, app.id, actions, { chosen = it }, onAdd, Modifier.width(440.dp).fillMaxHeight(), morph = false)
     Surface(
@@ -156,11 +160,25 @@ private fun AppList(
   morph: Boolean,
 ) {
   val sections = remember(state.apps) { sections(state.apps) }
+  val listState = rememberLazyListState()
+  val sectionOf = remember(sections) { buildMap { sections.forEach { s -> s.apps.forEach { put(it.id, s.title) } } } }
+  val prevSections = remember { arrayOf(sectionOf) }
+  SideEffect {
+    if (prevSections[0] !== sectionOf) {
+      val firstKey = listState.layoutInfo.visibleItemsInfo.firstOrNull { it.index == listState.firstVisibleItemIndex }?.key
+      val prev = prevSections[0][firstKey]
+      if (prev != null && sectionOf[firstKey] != prev) {
+        listState.requestScrollToItem(listState.firstVisibleItemIndex, listState.firstVisibleItemScrollOffset)
+      }
+      prevSections[0] = sectionOf
+    }
+  }
   val motion = animationsEnabled()
   val bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
   Box(modifier.fillMaxSize()) {
     LazyColumn(
-      Modifier.fillMaxSize(),
+      state = listState,
+      modifier = Modifier.fillMaxSize(),
       contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = bottom + 96.dp),
       verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {

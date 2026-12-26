@@ -39,12 +39,11 @@ class InstalledVersions(private val repository: DeckRepository, private val plat
   }
 
   /** [app]'s newest release is on the device now. */
-  suspend fun installed(app: TrackedApp) {
+  suspend fun installed(app: TrackedApp): TrackedApp? =
     lock.withLock {
       val version = if (app.source == VersionSource.RELEASE) null else platform.installedVersion(app)
       repository.update(app.id) {
         it.copy(installedTag = app.latestTag, installedVersion = version, skippedTag = null)
       }
     }
-  }
 }

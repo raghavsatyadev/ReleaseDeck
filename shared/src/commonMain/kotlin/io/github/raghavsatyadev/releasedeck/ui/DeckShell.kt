@@ -3,8 +3,13 @@
 package io.github.raghavsatyadev.releasedeck.ui
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedContentTransitionScope
+import androidx.compose.animation.ContentTransform
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionLayout
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -30,11 +35,13 @@ import androidx.navigation3.runtime.rememberDecoratedNavEntries
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.scene.NavigationBackHandler
+import androidx.navigation3.scene.Scene
 import androidx.navigation3.scene.SinglePaneSceneStrategy
 import androidx.navigation3.scene.rememberNavigationEventState
 import androidx.navigation3.scene.rememberSceneState
 import androidx.navigation3.ui.NavDisplay
 import androidx.savedstate.serialization.SavedStateConfiguration
+import io.github.raghavsatyadev.appkit.motion.animationsEnabled
 import io.github.raghavsatyadev.appkit.nav3.LocalSharedTransitionScope
 import io.github.raghavsatyadev.appkit.nav3.NavTransitions
 import io.github.raghavsatyadev.appkit.nav3.growsFromCard
@@ -125,9 +132,14 @@ fun DeckShell(
 
   val provider = remember(actions, shell, setup, showDiagnostics) { deckEntries({ current }, backStack, actions, shell, setup, showDiagnostics) }
 
+  val motion = animationsEnabled()
   Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
     Box {
-      AnimatedContent(state.onboardingComplete, transitionSpec = { NavTransitions.fadeThrough() }, label = "root") { ready ->
+      AnimatedContent(
+        state.onboardingComplete,
+        transitionSpec = { if (motion) NavTransitions.fadeThrough() else EnterTransition.None togetherWith ExitTransition.None },
+        label = "root",
+      ) { ready ->
         if (ready) {
           DeckNavHost(backStack, provider)
         } else {
@@ -143,8 +155,10 @@ fun DeckShell(
           )
         }
       }
-      // On Home the message sits above the "Add app" button.
-      val lift = if (backStack.lastOrNull() == HomeRoute) 80.dp else 8.dp
+      // On Home the message sits above the "Add app" button; on Setup, above the Save bar.
+      val route = backStack.lastOrNull()
+      val setupHasSave = state.setup.loadedRepo != null || state.setup.editing != null
+      val lift = if (route == HomeRoute || (route == SetupRoute && setupHasSave)) 80.dp else 8.dp
       SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = lift))
     }
   }
@@ -251,9 +265,16 @@ private fun deckEntries(
 
 @Composable
 private fun DeckNavHost(backStack: NavBackStack<NavKey>, provider: (NavKey) -> androidx.navigation3.runtime.NavEntry<NavKey>) {
-  val push = remember { NavTransitions.push<NavKey>() }
-  val pop = remember { NavTransitions.pop<NavKey>() }
-  val predictivePop = remember { NavTransitions.predictivePop<NavKey>() }
+  val motion = animationsEnabled()
+  val snap: AnimatedContentTransitionScope<Scene<NavKey>>.() -> ContentTransform = {
+    EnterTransition.None togetherWith ExitTransition.None
+  }
+  val snapPredictive: AnimatedContentTransitionScope<Scene<NavKey>>.(Int) -> ContentTransform = {
+    EnterTransition.None togetherWith ExitTransition.None
+  }
+  val push = remember(motion) { if (motion) NavTransitions.push<NavKey>() else snap }
+  val pop = remember(motion) { if (motion) NavTransitions.pop<NavKey>() else snap }
+  val predictivePop = remember(motion) { if (motion) NavTransitions.predictivePop<NavKey>() else snapPredictive }
   SharedTransitionLayout {
     CompositionLocalProvider(LocalSharedTransitionScope provides this) {
       val onBack: () -> Unit = { if (backStack.size > 1) backStack.removeAt(backStack.lastIndex) }

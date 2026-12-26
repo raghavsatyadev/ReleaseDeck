@@ -32,7 +32,7 @@ private data class NoteLine(val kind: Kind, val text: AnnotatedString)
 private const val MAX_LINES = 80
 private val comment = Regex("<!--.*?-->", RegexOption.DOT_MATCHES_ALL)
 private val image = Regex("!\\[[^]]*]\\([^)]*\\)")
-private val tag = Regex("</?[a-zA-Z][^>]*>")
+private val tag = Regex("</?[a-zA-Z](?!ttps?://)[^>]*>")
 private val bullet = Regex("^([-*+]|\\d+[.)])\\s+")
 private val inlineToken = Regex("\\[([^]]+)]\\(([^)]*)\\)|https?://[^\\s<>()]+")
 private val githubCompare = Regex("^https://github\\.com/[^/]+/[^/]+/compare/([^?#]+)", RegexOption.IGNORE_CASE)
@@ -53,7 +53,7 @@ private fun parseNotes(notes: String, linkStyles: TextLinkStyles, onOpenUrl: (St
         line.startsWith("```") -> null.also { inCode = !inCode }
         inCode -> raw.trimEnd().takeIf { it.isNotEmpty() }?.let { NoteLine(Kind.CODE, AnnotatedString(it)) }
         line.none(Char::isLetterOrDigit) -> null
-        line.startsWith("#") -> NoteLine(Kind.HEADING, AnnotatedString(line.trimStart('#').replace("**", "").trim()))
+        line.startsWith("#") -> NoteLine(Kind.HEADING, inline(line.trimStart('#').replace("**", "").trim(), linkStyles, onOpenUrl))
         bullet.containsMatchIn(line) -> NoteLine(Kind.BULLET, inline(line.replace(bullet, ""), linkStyles, onOpenUrl))
         else -> NoteLine(Kind.TEXT, inline(line.removePrefix("> "), linkStyles, onOpenUrl))
       }

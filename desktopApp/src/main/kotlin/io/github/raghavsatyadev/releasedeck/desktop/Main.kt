@@ -1,5 +1,6 @@
 package io.github.raghavsatyadev.releasedeck.desktop
 
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -15,12 +16,18 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberWindowState
+import com.sun.jna.Native
+import com.sun.jna.Platform
+import com.sun.jna.ptr.IntByReference
+import com.sun.jna.win32.StdCallLibrary
+import com.sun.jna.win32.W32APIOptions
 import io.github.raghavsatyadev.appkit.desktop.tray.enableWindowsDarkAppMode
 import io.github.raghavsatyadev.appkit.desktop.window.AppWindowFrame
 import io.github.raghavsatyadev.appkit.desktop.window.SingleInstance
 import io.github.raghavsatyadev.appkit.diagnostics.DesktopDiagnosticsPlatform
 import io.github.raghavsatyadev.appkit.diagnostics.DiagnosticsConfig
 import io.github.raghavsatyadev.appkit.diagnostics.DiagnosticsManager
+import io.github.raghavsatyadev.appkit.motion.LocalReduceMotion
 import io.github.raghavsatyadev.releasedeck.DeckServices
 import io.github.raghavsatyadev.releasedeck.data.deckSettings
 import io.github.raghavsatyadev.releasedeck.data.openDeckDatabase
@@ -85,9 +92,12 @@ fun main(args: Array<String>) {
       var resumes by remember { mutableIntStateOf(0) }
       val focused = LocalWindowInfo.current.isWindowFocused
       LaunchedEffect(focused) { if (focused) resumes++ }
-      DeckTheme(mode = theme) {
-        AppWindowFrame(title = name, icon = windowIcon, dark = theme.isDark) {
-          DeckApp(services, resumes, wrapTheme = false)
+      val reduceMotion = remember(resumes) { windowsReduceMotion() }
+      CompositionLocalProvider(LocalReduceMotion provides reduceMotion) {
+        DeckTheme(mode = theme) {
+          AppWindowFrame(title = name, icon = windowIcon, dark = theme.isDark) {
+            DeckApp(services, resumes, wrapTheme = false)
+          }
         }
       }
     }
@@ -118,4 +128,22 @@ private fun appIcon(): Painter? =
     ImageIO.read(stream)?.toComposeImageBitmap()?.let(::BitmapPainter)
   }
 
+private fun windowsReduceMotion(): Boolean {
+  if (!Platform.isWindows()) return false
+  return runCatching {
+    val on = IntByReference(1)
+    WinMotionApi.INSTANCE.SystemParametersInfo(SPI_GETCLIENTAREAANIMATION, 0, on, 0) && on.value == 0
+  }.getOrDefault(false)
+}
+
+@Suppress("FunctionName")
+private interface WinMotionApi : StdCallLibrary {
+  fun SystemParametersInfo(action: Int, param: Int, value: IntByReference, flags: Int): Boolean
+
+  companion object {
+    val INSTANCE: WinMotionApi = Native.load("user32", WinMotionApi::class.java, W32APIOptions.DEFAULT_OPTIONS)
+  }
+}
+
+private const val SPI_GETCLIENTAREAANIMATION = 0x1042
 private const val EXIT_WAIT_MS = 10_000L
