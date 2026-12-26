@@ -4,6 +4,7 @@ import androidx.compose.runtime.Immutable
 import io.github.raghavsatyadev.releasedeck.github.AssetDto
 import io.github.raghavsatyadev.releasedeck.github.ReleaseDto
 import io.github.raghavsatyadev.releasedeck.github.RepoDto
+import io.github.raghavsatyadev.releasedeck.github.parseRepo
 import io.github.raghavsatyadev.releasedeck.model.InstallMode
 import io.github.raghavsatyadev.releasedeck.model.InstalledApp
 import io.github.raghavsatyadev.releasedeck.model.TrackedApp
@@ -108,6 +109,10 @@ data class SetupState(
 
   val canSave: Boolean
     get() =
-      !saving && !loading && (loadedRepo != null || editing != null) && name.isNotBlank() &&
+      !saving && !loading && repoReady && name.isNotBlank() &&
         (chosenFile != null || files.isEmpty()) && (!needsFolder || targetDir != null)
+
+  /** The typed repository is the one the releases (or the followed app) came from. */
+  val repoReady: Boolean
+    get() = parseRepo(repoText)?.equals(loadedRepo ?: editing?.repo, ignoreCase = true) == true
 }

@@ -113,7 +113,15 @@ fun SwitchCard(title: String, hint: String, on: Boolean, onChange: (Boolean) -> 
 fun DesktopSection(state: SetupState, actions: SetupActions) {
   DeckCard {
     CardTitle("Name")
-    OutlinedTextField(state.name, actions.onName, Modifier.fillMaxWidth(), singleLine = true, isError = state.name.isBlank())
+    OutlinedTextField(
+      state.name,
+      actions.onName,
+      Modifier.fillMaxWidth(),
+      label = { Text("App name") },
+      supportingText = { Text(if (state.name.isBlank()) "Enter a name" else "Shown in your list") },
+      singleLine = true,
+      isError = state.name.isBlank(),
+    )
   }
   if (state.installed != null || state.editing?.registryName != null) {
     Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(2.dp)) {

@@ -5,11 +5,20 @@ package io.github.raghavsatyadev.releasedeck.ui.add
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.exclude
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -53,14 +62,21 @@ fun AddScreen(
   onBack: () -> Unit,
 ) {
   Scaffold(topBar = { DeckTopBar("Add apps", onBack) }) { padding ->
-    Box(Modifier.fillMaxSize().padding(top = padding.calculateTopPadding()).imePadding(), contentAlignment = Alignment.TopCenter) {
+    val navigation = WindowInsets.navigationBars.exclude(WindowInsets.ime).asPaddingValues()
+    Box(
+      Modifier.fillMaxSize()
+        .padding(top = padding.calculateTopPadding())
+        .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
+        .imePadding(),
+      contentAlignment = Alignment.TopCenter,
+    ) {
       if (state.loading) {
         LoadingState()
         return@Box
       }
       LazyColumn(
         Modifier.widthIn(max = 712.dp).fillMaxSize(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = padding.calculateBottomPadding() + 24.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = navigation.calculateBottomPadding() + 24.dp),
         verticalArrangement = Arrangement.spacedBy(2.dp),
       ) {
         item(key = "search") { SearchField(state.query, onSearch) }

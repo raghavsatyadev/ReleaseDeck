@@ -2,13 +2,11 @@ package io.github.raghavsatyadev.releasedeck.ui.onboarding
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import io.github.raghavsatyadev.appkit.onboarding.ChecklistSparkGraphic
 import io.github.raghavsatyadev.appkit.onboarding.OnboardingFlowScaffold
-import io.github.raghavsatyadev.appkit.onboarding.OnboardingFlowState
 import io.github.raghavsatyadev.appkit.onboarding.OnboardingJourneyGraph
 import io.github.raghavsatyadev.appkit.onboarding.OnboardingMedia
 import io.github.raghavsatyadev.appkit.onboarding.OnboardingSetupItem
@@ -16,6 +14,7 @@ import io.github.raghavsatyadev.appkit.onboarding.OnboardingSetupStatus
 import io.github.raghavsatyadev.appkit.onboarding.OnboardingStep
 import io.github.raghavsatyadev.appkit.onboarding.PulsingRadarGraphic
 import io.github.raghavsatyadev.appkit.onboarding.ShieldPulseGraphic
+import io.github.raghavsatyadev.appkit.onboarding.rememberOnboardingFlowState
 import io.github.raghavsatyadev.appkit.theme.AppThemeMode
 import io.github.raghavsatyadev.appkit.theme.ui.ExpressiveThemeToggleButton
 import io.github.raghavsatyadev.releasedeck.ui.theme.DeckIcons
@@ -40,12 +39,11 @@ fun DeckOnboarding(
   val allowed by rememberUpdatedState(canInstall)
   val inBackground by rememberUpdatedState(background)
   val turnOn by rememberUpdatedState(onBackgroundCheck)
-  val flow = remember {
-    OnboardingFlowState(
+  val flow =
+    rememberOnboardingFlowState(
       graph = OnboardingJourneyGraph { steps(isDesktop, allowed, inBackground, { allow() }, { turnOn() }) },
       onComplete = { complete() },
     )
-  }
   OnboardingFlowScaffold(
     state = flow,
     modifier = modifier,

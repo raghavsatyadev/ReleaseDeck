@@ -7,11 +7,16 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -68,7 +73,11 @@ fun DetailScreen(app: TrackedApp, job: UpdateJob?, actions: DeckActions, onEdit:
     Modifier.sharedContainer("app-${app.id}", fullScreen = true, backdrop = MaterialTheme.colorScheme.surface),
     topBar = { DeckTopBar(app.name, onBack) },
   ) { padding ->
-    DetailContent(app, job, actions, onEdit, onRemoved = onBack, Modifier.padding(top = padding.calculateTopPadding()))
+    DetailContent(
+      app, job, actions, onEdit, onRemoved = onBack,
+      Modifier.padding(top = padding.calculateTopPadding())
+        .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)),
+    )
   }
 }
 

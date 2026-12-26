@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -95,7 +96,7 @@ fun HomeScreen(
       )
     },
   ) { padding ->
-    BoxWithConstraints(Modifier.fillMaxSize().padding(padding)) {
+    BoxWithConstraints(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding)) {
       val wide = maxWidth >= 840.dp
       when {
         state.storageError != null -> ErrorState(state.storageError, onRetry = actions.onRetryStorage)

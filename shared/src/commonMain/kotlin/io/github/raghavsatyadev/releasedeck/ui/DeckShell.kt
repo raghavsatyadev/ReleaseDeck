@@ -277,7 +277,7 @@ private fun DeckNavHost(backStack: NavBackStack<NavKey>, provider: (NavKey) -> a
   val pop = remember(motion) { if (motion) NavTransitions.pop<NavKey>() else snap }
   val predictivePop = remember(motion) { if (motion) NavTransitions.predictivePop<NavKey>() else snapPredictive }
   SharedTransitionLayout {
-    CompositionLocalProvider(LocalSharedTransitionScope provides this) {
+    CompositionLocalProvider(LocalSharedTransitionScope provides if (motion) this else null) {
       val onBack: () -> Unit = { if (backStack.size > 1) backStack.removeAt(backStack.lastIndex) }
       val entries =
         rememberDecoratedNavEntries(

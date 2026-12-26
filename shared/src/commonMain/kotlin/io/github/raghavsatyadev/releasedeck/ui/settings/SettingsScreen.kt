@@ -35,6 +35,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import io.github.raghavsatyadev.appkit.components.AppKitIcons
+import io.github.raghavsatyadev.appkit.components.ConfirmDialog
 import io.github.raghavsatyadev.appkit.diagnostics.ui.DiagnosticsSettingsSection
 import io.github.raghavsatyadev.appkit.theme.AppThemeMode
 import io.github.raghavsatyadev.appkit.theme.ui.ExpressiveThemeSwitchRow
@@ -117,6 +118,20 @@ fun SettingsScreen(
 @Composable
 private fun TokenCard(hasToken: Boolean, actions: DeckActions) {
   var draft by remember { mutableStateOf("") }
+  var confirmRemove by remember { mutableStateOf(false) }
+  if (confirmRemove) {
+    ConfirmDialog(
+      icon = DeckIcons.Delete,
+      title = "Remove the GitHub token?",
+      text = "ReleaseDeck deletes it from this device. GitHub then allows 60 requests an hour until you add one again.",
+      confirmLabel = "Remove token",
+      onConfirm = {
+        confirmRemove = false
+        actions.onToken(null)
+      },
+      onDismiss = { confirmRemove = false },
+    )
+  }
   DeckCard {
     CardTitle(
       "GitHub token",
@@ -124,7 +139,7 @@ private fun TokenCard(hasToken: Boolean, actions: DeckActions) {
       else "Optional. GitHub allows 60 requests an hour without one and 5,000 with one. It needs no permissions and is stored encrypted",
     )
     if (hasToken) {
-      TonalButton("Remove token", { actions.onToken(null) }, icon = DeckIcons.Delete)
+      TonalButton("Remove token", { confirmRemove = true }, icon = DeckIcons.Delete)
       return@DeckCard
     }
     OutlinedTextField(

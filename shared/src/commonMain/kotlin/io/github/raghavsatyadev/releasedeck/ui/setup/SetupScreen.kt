@@ -57,7 +57,7 @@ import io.github.raghavsatyadev.releasedeck.ui.theme.DeckPreview
 fun SetupScreen(state: SetupState, isDesktop: Boolean, actions: SetupActions) {
   val title = if (state.editing != null) "Edit ${state.editing.name}" else state.installed?.let { "Link ${it.name}" } ?: "Add something else"
   val scrollState = rememberScrollState()
-  val showSave = state.loadedRepo != null || state.editing != null
+  val showSave = showSave(state)
   Scaffold(
     topBar = { DeckTopBar(title, actions.onBack) },
     bottomBar = {
@@ -89,12 +89,14 @@ fun SetupScreen(state: SetupState, isDesktop: Boolean, actions: SetupActions) {
         state.installed?.let { InstalledHeader(it) }
         RepoCard(state, actions)
         state.results?.let { Results(it, actions.onChooseRepo) }
-        if (state.loadedRepo != null) FileSection(state, actions)
+        if (state.loadedRepo != null || state.editing != null) FileSection(state, actions)
         if (isDesktop && (state.loadedRepo != null || state.editing != null)) DesktopSection(state, actions)
       }
     }
   }
 }
+
+private fun showSave(state: SetupState) = state.loadedRepo != null || state.editing != null
 
 @Composable
 private fun InstalledHeader(app: InstalledApp) {
@@ -112,7 +114,9 @@ private fun RepoCard(state: SetupState, actions: SetupActions) {
       label = { Text("Link or owner/name") },
       singleLine = true,
       isError = state.error != null,
-      supportingText = state.error?.let { error -> { Text(error) } },
+      supportingText =
+        (state.error ?: "Tap Find releases to use this repository".takeIf { showSave(state) && state.repoText.isNotBlank() && !state.repoReady })
+          ?.let { hint -> { Text(hint) } },
       keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Uri, imeAction = ImeAction.Go),
       keyboardActions = KeyboardActions(onGo = { actions.onFind() }),
     )
@@ -166,7 +170,8 @@ private fun FileSection(state: SetupState, actions: SetupActions) {
     if (state.files.isEmpty()) {
       DeckCard {
         Text(
-          if (state.releases.isEmpty()) "${state.loadedRepo} has no releases yet. You can still follow it."
+          if (state.loadedRepo == null) "Tap Find releases to choose a different file."
+          else if (state.releases.isEmpty()) "${state.loadedRepo} has no releases yet. You can still follow it."
           else "None of the recent releases has a file that can be installed here. You can still follow it.",
           style = MaterialTheme.typography.bodyMedium,
           color = MaterialTheme.colorScheme.onSurfaceVariant,

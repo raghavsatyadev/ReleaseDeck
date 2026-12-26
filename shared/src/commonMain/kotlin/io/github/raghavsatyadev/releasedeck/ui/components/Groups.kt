@@ -45,6 +45,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.raghavsatyadev.appkit.motion.AppMotion
 import io.github.raghavsatyadev.appkit.motion.animationsEnabled
+import io.github.raghavsatyadev.appkit.theme.ui.TextContrast
+import io.github.raghavsatyadev.appkit.theme.ui.atLeast
 import io.github.raghavsatyadev.releasedeck.ui.theme.DeckIcons
 import io.github.raghavsatyadev.releasedeck.ui.theme.DeckPreview
 
@@ -140,7 +142,12 @@ fun GroupRow(
             Text(
               subtitle,
               style = MaterialTheme.typography.bodySmall.tabular,
-              color = if (selected && subtitleColor == scheme.onSurfaceVariant) scheme.onSecondaryContainer else subtitleColor,
+              color =
+                when {
+                  !selected -> subtitleColor
+                  subtitleColor == scheme.onSurfaceVariant -> scheme.onSecondaryContainer
+                  else -> subtitleColor.atLeast(TextContrast, listOf(scheme.secondaryContainer))
+                },
               maxLines = subtitleLines,
               overflow = TextOverflow.Ellipsis,
             )

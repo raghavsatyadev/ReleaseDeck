@@ -146,7 +146,9 @@ class SetupController(
             skippedTag = app.skippedTag.takeUnless { moved },
           )
         // Without freshly loaded releases the saved ones stay.
-        if (form.loadedRepo == repo) edited.withReleases(form.releases, picker, now()) else edited
+        // A pre-release choice saved without them needs a new check.
+        if (form.loadedRepo == repo) edited.withReleases(form.releases, picker, now())
+        else edited.copy(needsCheck = app.needsCheck || app.includePrereleases != form.includePrereleases)
       }
       val saved =
         if (form.editing != null) repository.update(base.id, change)
