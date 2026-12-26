@@ -32,6 +32,7 @@ private data class NoteLine(val kind: Kind, val text: AnnotatedString)
 private const val MAX_LINES = 80
 private val comment = Regex("<!--.*?-->", RegexOption.DOT_MATCHES_ALL)
 private val image = Regex("!\\[[^]]*]\\([^)]*\\)")
+private val autolink = Regex("<(https?://[^>\\s]+)>")
 private val tag = Regex("</?[a-zA-Z](?!ttps?://)[^>]*>")
 private val bullet = Regex("^([-*+]|\\d+[.)])\\s+")
 private val inlineToken = Regex("\\[([^]]+)]\\(([^)]*)\\)|https?://[^\\s<>()]+")
@@ -45,6 +46,7 @@ private fun parseNotes(notes: String, linkStyles: TextLinkStyles, onOpenUrl: (St
   return notes
     .replace(comment, "")
     .replace(image, "")
+    .replace(autolink, "$1")
     .replace(tag, "")
     .lineSequence()
     .mapNotNull { raw ->
