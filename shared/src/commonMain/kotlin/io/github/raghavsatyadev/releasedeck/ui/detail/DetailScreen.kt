@@ -122,7 +122,7 @@ private fun VersionCard(app: TrackedApp, job: UpdateJob?, actions: DeckActions) 
     }
     if (app.latestTag != null) {
       Row(horizontalArrangement = Arrangement.spacedBy(32.dp)) {
-        Version("Installed", app.shownVersion ?: "Unknown")
+        Version("Installed", app.shownVersion ?: if (status == AppStatus.NOT_INSTALLED) "None" else "Unknown")
         Version("Newest", app.shownLatest.orEmpty())
       }
     }
@@ -130,11 +130,15 @@ private fun VersionCard(app: TrackedApp, job: UpdateJob?, actions: DeckActions) 
       AppStatus.ERROR -> Hint(app.summary(), error = true)
       AppStatus.UNCLEAR -> Hint("ReleaseDeck cannot tell which of these versions is newer. If you already have ${app.latestTag}, mark it as installed.")
       AppStatus.NO_FILE -> Hint("No recent release has the file you chose. Edit the app to pick another one.")
-      AppStatus.NOT_INSTALLED -> Hint("This app was removed from the device, so there is nothing to update.")
+      AppStatus.NOT_INSTALLED ->
+        Hint(
+          if (app.assetUrl != null) "This app is not on this device. Install it to start getting its updates."
+          else "This app is not on this device, and no recent release has a file for it."
+        )
       AppStatus.NO_RELEASE, AppStatus.UNCHECKED -> Hint(app.summary())
       AppStatus.UPDATE, AppStatus.UP_TO_DATE, AppStatus.SKIPPED -> Unit
     }
-    if (app.assetName != null && status.installable) {
+    if (app.assetName != null && app.installable(status)) {
       Hint(
         "${app.assetName}, ${sizeText(app.assetSize)}. " +
           if (app.assetSha256 != null) "The download is checked against GitHub's checksum." else "GitHub gives no checksum for this file."
@@ -150,13 +154,13 @@ private fun VersionCard(app: TrackedApp, job: UpdateJob?, actions: DeckActions) 
 private fun VersionButtons(app: TrackedApp, status: AppStatus, job: UpdateJob?, actions: DeckActions) {
   if (job?.running == true && !job.canCancel) return
   val asksUser = status == AppStatus.UNCLEAR || (job is UpdateJob.Note && status == AppStatus.UPDATE)
-  if (!status.installable && !asksUser && job == null && status != AppStatus.SKIPPED) return
+  if (!app.installable(status) && !asksUser && job == null && status != AppStatus.SKIPPED) return
   FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
     if (job?.canCancel == true) {
       TonalButton("Cancel", { actions.onCancel(app.id) }, icon = DeckIcons.Close)
       return@FlowRow
     }
-    if (status.installable) {
+    if (app.installable(status)) {
       val text = if (job is UpdateJob.Failed) "Retry" else if (status == AppStatus.UPDATE) "Update" else "Install ${app.shownLatest}"
       MainButton(text, { actions.onUpdate(app.id) }, icon = DeckIcons.Download)
     }
@@ -215,8 +219,9 @@ private fun ManageGroup(app: TrackedApp, actions: DeckActions, onEdit: () -> Uni
   }
 }
 
-private val AppStatus.installable: Boolean
-  get() = this == AppStatus.UPDATE || this == AppStatus.UNCLEAR
+/** An update, or a first install of an app that is followed but not on this device. */
+private fun TrackedApp.installable(status: AppStatus) =
+  status == AppStatus.UPDATE || status == AppStatus.UNCLEAR || (status == AppStatus.NOT_INSTALLED && assetUrl != null)
 
 private val AppStatus.title: String
   get() =

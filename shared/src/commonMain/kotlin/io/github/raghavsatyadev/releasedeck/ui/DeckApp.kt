@@ -109,6 +109,7 @@ private fun DeckRoot(services: DeckServices, resumes: Int) {
       onSearchInstalled = services.add::search,
       onAddMatched = { done -> services.add.addMatched { onMain(done) } },
       onBeginSetup = services.setup::begin,
+      onBeginSuite = services.setup::beginSuite,
       onEditSetup = services.setup::edit,
       onSaveSetup = { done -> services.setup.save { onMain(done) } },
     )

@@ -55,7 +55,9 @@ import io.github.raghavsatyadev.releasedeck.ui.theme.DeckPreview
 /** Links one app to a repository, then to the file its updates come from. */
 @Composable
 fun SetupScreen(state: SetupState, isDesktop: Boolean, actions: SetupActions) {
-  val title = if (state.editing != null) "Edit ${state.editing.name}" else state.installed?.let { "Link ${it.name}" } ?: "Add something else"
+  val title =
+    if (state.editing != null) "Edit ${state.editing.name}"
+    else state.installed?.let { "Link ${it.name}" } ?: state.suite?.let { "Add ${it.name}" } ?: "Add something else"
   val scrollState = rememberScrollState()
   val showSave = showSave(state)
   Scaffold(

@@ -51,6 +51,7 @@ import io.github.raghavsatyadev.releasedeck.engine.AddState
 import io.github.raghavsatyadev.releasedeck.engine.DeckState
 import io.github.raghavsatyadev.releasedeck.engine.FoundApp
 import io.github.raghavsatyadev.releasedeck.engine.SetupState
+import io.github.raghavsatyadev.releasedeck.engine.SuiteApp
 import io.github.raghavsatyadev.releasedeck.model.TrackedApp
 import io.github.raghavsatyadev.releasedeck.ui.add.AddScreen
 import io.github.raghavsatyadev.releasedeck.ui.components.InstallPermissionDialog
@@ -112,6 +113,7 @@ data class ShellActions(
   val onSearchInstalled: (String) -> Unit = {},
   val onAddMatched: (onDone: () -> Unit) -> Unit = {},
   val onBeginSetup: (FoundApp?) -> Unit = {},
+  val onBeginSuite: (SuiteApp) -> Unit = {},
   val onEditSetup: (TrackedApp) -> Unit = {},
   val onSaveSetup: (onDone: () -> Unit) -> Unit = {},
 )
@@ -223,6 +225,10 @@ private fun deckEntries(
       onAddMatched = { shell.onAddMatched(::home) },
       onPick = {
         shell.onBeginSetup(it)
+        open(SetupRoute)
+      },
+      onPickSuite = {
+        shell.onBeginSuite(it)
         open(SetupRoute)
       },
       onBack = ::back,

@@ -1,7 +1,19 @@
 package io.github.raghavsatyadev.releasedeck.engine
 
+import androidx.compose.runtime.Immutable
 import io.github.raghavsatyadev.releasedeck.github.parseRepo
 import io.github.raghavsatyadev.releasedeck.model.InstalledApp
+
+/** One of the developer's own apps, offered before it is installed. */
+@Immutable
+data class SuiteApp(
+  val name: String,
+  val repo: String,
+  val subtitle: String,
+  val androidPackage: String? = null,
+  val onAndroid: Boolean,
+  val onWindows: Boolean,
+)
 
 /** Repositories of well-known apps, so most of a list can be added without a search. */
 object KnownApps {
@@ -17,10 +29,35 @@ object KnownApps {
     return parseRepo("${parts[2].replace('_', '-')}/${parts[3]}")
   }
 
+  /** The starter catalog for this platform; ReleaseDeck itself is left out. */
+  fun suiteCatalog(isDesktop: Boolean): List<SuiteApp> = suite.filter { if (isDesktop) it.onWindows else it.onAndroid }
+
+  private fun own(name: String, subtitle: String, id: String?, onWindows: Boolean = false, repo: String = name) =
+    SuiteApp(name, "raghavsatyadev/$repo", subtitle, id?.let { "$OWN.$it" }, onAndroid = id != null, onWindows = onWindows)
+
   private fun String.key() =
     lowercase().replace(Regex("\\((?:x64|x86|64-bit|32-bit|user|preview)[^)]*\\)"), "").replace(Regex("\\s*(?:x64|64-bit)$"), "").trim()
 
   private const val OWN = "io.github.raghavsatyadev"
+
+  private val suite
+    get() =
+      listOf(
+        own("OpenPlayer", "Music player for local files and your own server", "openplayer"),
+        own("OpenEQ", "Parametric equalizer for headphones and DACs", "openeq", onWindows = true),
+        own("PhoneBackup", "Back up phone folders to your PC over Wi-Fi", "phonebackup", onWindows = true),
+        own("JobFinder", "Private job tracker", "jobfinder", onWindows = true),
+        own("DashLink", "Use a spare phone as a dashcam", "dashlink", onWindows = true),
+        own("TVFreedom", "Clean up an Android TV from your phone", "tvfreedom"),
+        own("WardenPlus", "Turns off developer options for picky apps", "wardenplus"),
+        own("GrammarFix", "Writing help that stays on your phone", "grammarfix"),
+        own("CashbackPicker", "Find the card with the most cashback", "cashbackpicker"),
+        own("BulkYoutubeSearch", "Turn a song list into a YouTube library", "bys"),
+        own("SCUS", "Cricket umpire and match scorer", "scus", repo = "SimpleCricketUmpireScorer"),
+        own("CameraButton", "Wear OS watch shutter for your phone camera", "camerabutton"),
+        own("AndroidWorld", "Manage Android devices from your PC", null, onWindows = true),
+        own("DeskDeck", "Control your PC from your phone", null, onWindows = true),
+      )
 
   /** Release ids only: a debug build is signed with another key and cannot be updated this way. */
   private val android =
@@ -79,6 +116,7 @@ object KnownApps {
       "komi store" to "OpenHub-Store/GitHub-Store",
       "localsend" to "localsend/localsend",
       "openeq" to "raghavsatyadev/OpenEQ",
+      "dashlink" to "raghavsatyadev/DashLink",
       "phonebackup" to "raghavsatyadev/PhoneBackup",
       "jobfinder" to "raghavsatyadev/JobFinder",
       "androidworld" to "raghavsatyadev/AndroidWorld",

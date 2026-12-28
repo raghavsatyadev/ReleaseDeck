@@ -62,6 +62,8 @@ data class AddState(
   val loading: Boolean = true,
   val query: String = "",
   val found: List<FoundApp> = emptyList(),
+  /** Catalog apps that are neither followed nor found on this device. */
+  val suite: List<SuiteApp> = emptyList(),
   val adding: Boolean = false,
 ) {
   private val visible: List<FoundApp>
@@ -72,6 +74,12 @@ data class AddState(
 
   val others: List<FoundApp>
     get() = visible.filter { it.repo == null }
+
+  val catalog: List<SuiteApp>
+    get() {
+      val text = query.trim()
+      return suite.filter { it.name.contains(text, true) || it.repo.contains(text, true) || it.subtitle.contains(text, true) }
+    }
 }
 
 /** The form that links one app to a repository. */
@@ -80,6 +88,8 @@ data class SetupState(
   /** Set while editing an app that is followed already. */
   val editing: TrackedApp? = null,
   val installed: InstalledApp? = null,
+  /** Set when the form was opened from the catalog. */
+  val suite: SuiteApp? = null,
   val name: String = "",
   val repoText: String = "",
   val loading: Boolean = false,

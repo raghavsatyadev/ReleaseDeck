@@ -40,6 +40,8 @@ import io.github.raghavsatyadev.appkit.components.AppKitIcons
 import io.github.raghavsatyadev.appkit.components.LoadingState
 import io.github.raghavsatyadev.releasedeck.engine.AddState
 import io.github.raghavsatyadev.releasedeck.engine.FoundApp
+import io.github.raghavsatyadev.releasedeck.engine.KnownApps
+import io.github.raghavsatyadev.releasedeck.engine.SuiteApp
 import io.github.raghavsatyadev.releasedeck.model.InstalledApp
 import io.github.raghavsatyadev.releasedeck.ui.components.DeckTopBar
 import io.github.raghavsatyadev.releasedeck.ui.components.GroupRow
@@ -50,7 +52,10 @@ import io.github.raghavsatyadev.releasedeck.ui.components.SectionHeader
 import io.github.raghavsatyadev.releasedeck.ui.theme.DeckIcons
 import io.github.raghavsatyadev.releasedeck.ui.theme.DeckPreview
 
-/** Installed apps that are not followed yet. Apps with a known repository can be added in one tap. */
+/**
+ * Installed apps that are not followed yet, then the starter catalog. Apps with a known repository can
+ * be added in one tap.
+ */
 @Composable
 fun AddScreen(
   state: AddState,
@@ -59,6 +64,7 @@ fun AddScreen(
   onAddMatched: () -> Unit,
   /** Null for something that is not in the installed list. */
   onPick: (FoundApp?) -> Unit,
+  onPickSuite: (SuiteApp) -> Unit,
   onBack: () -> Unit,
 ) {
   Scaffold(topBar = { DeckTopBar("Add apps", onBack) }) { padding ->
@@ -85,7 +91,8 @@ fun AddScreen(
           MainButton("Add ${state.matched.size}", onAddMatched, icon = DeckIcons.Add, enabled = !state.adding)
         }
         apps("Link yourself", state.others, onPick, null)
-        if (state.matched.isEmpty() && state.others.isEmpty()) item(key = "none") { NothingFound(state.query) }
+        suite(state.catalog, onPickSuite)
+        if (state.matched.isEmpty() && state.others.isEmpty() && state.catalog.isEmpty()) item(key = "none") { NothingFound(state.query) }
       }
     }
   }
@@ -97,7 +104,7 @@ private fun SearchField(query: String, onSearch: (String) -> Unit) {
     value = query,
     onValueChange = onSearch,
     modifier = Modifier.fillMaxWidth(),
-    placeholder = { Text("Search installed apps") },
+    placeholder = { Text("Search apps") },
     leadingIcon = { Icon(DeckIcons.Search, contentDescription = null) },
     trailingIcon =
       if (query.isEmpty()) null else ({ IconButton(onClick = { onSearch("") }) { Icon(DeckIcons.Close, contentDescription = "Clear search") } }),
@@ -136,6 +143,23 @@ private fun LazyListScope.apps(title: String, apps: List<FoundApp>, onPick: (Fou
   }
 }
 
+private fun LazyListScope.suite(apps: List<SuiteApp>, onPick: (SuiteApp) -> Unit) {
+  if (apps.isEmpty()) return
+  item(key = "suite") { SectionHeader("More apps by Raghav", Modifier.padding(top = 14.dp, bottom = 6.dp)) }
+  // Prefixed, so a key never equals a package name.
+  itemsIndexed(apps, key = { _, app -> "suite:${app.repo}" }) { index, app ->
+    GroupRow(
+      title = app.name,
+      subtitle = app.subtitle,
+      index = index,
+      count = apps.size,
+      onClick = { onPick(app) },
+      leading = { RowIcon(DeckIcons.Add) },
+      trailing = { Icon(AppKitIcons.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant) },
+    )
+  }
+}
+
 private fun FoundApp.hint(): String {
   val origin = app.installedBy?.let { "Installed by $it" }
   val source = repo ?: guess?.let { "Maybe $it" }
@@ -145,7 +169,7 @@ private fun FoundApp.hint(): String {
 @Composable
 private fun NothingFound(query: String) {
   Text(
-    if (query.isBlank()) "Every installed app is followed already." else "No installed app matches \"$query\".",
+    if (query.isBlank()) "Every installed app is followed already." else "No app matches \"$query\".",
     Modifier.fillMaxWidth().padding(vertical = 48.dp),
     style = MaterialTheme.typography.bodyLarge,
     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -163,12 +187,15 @@ private val sample =
         FoundApp(InstalledApp("c", "Notes", "1.4"), null, guess = "someone/notes"),
         FoundApp(InstalledApp("d", "Camera", "14"), null),
       ),
+    suite = KnownApps.suiteCatalog(isDesktop = false).take(3),
   )
 
 @Preview(name = "Add", widthDp = 412, heightDp = 880)
 @Composable
-private fun AddPreview() = DeckPreview { AddScreen(sample, isDesktop = false, {}, {}, {}, {}) }
+private fun AddPreview() = DeckPreview { AddScreen(sample, isDesktop = false, {}, {}, {}, {}, {}) }
 
 @Preview(name = "Add desktop dark", widthDp = 900, heightDp = 800)
 @Composable
-private fun AddDarkPreview() = DeckPreview(dark = true) { AddScreen(sample, isDesktop = true, {}, {}, {}, {}) }
+private fun AddDarkPreview() = DeckPreview(dark = true) {
+  AddScreen(sample.copy(suite = KnownApps.suiteCatalog(isDesktop = true).take(3)), isDesktop = true, {}, {}, {}, {}, {})
+}

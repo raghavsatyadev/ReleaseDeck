@@ -51,6 +51,19 @@ class SetupController(
       )
   }
 
+  /** A catalog app, which need not be installed yet. Its releases are read right away. */
+  fun beginSuite(app: SuiteApp) {
+    request?.cancel()
+    _state.value =
+      SetupState(
+        suite = app,
+        name = app.name,
+        repoText = app.repo,
+        source = if (platform.isDesktop) VersionSource.RELEASE else VersionSource.ANDROID,
+      )
+    findReleases()
+  }
+
   fun edit(app: TrackedApp) {
     request?.cancel()
     _state.value =
@@ -128,7 +141,9 @@ class SetupController(
     if (form.saving) return
     _state.update { it.copy(saving = true) }
     scope.launch {
-      val base = form.editing ?: newApp(form.installed, repo, platform.isDesktop, now())
+      // The catalog's package only fits while the form still points at the catalog's repository.
+      val androidPackage = form.suite?.takeIf { it.repo.equals(repo, ignoreCase = true) }?.androidPackage
+      val base = form.editing ?: newApp(form.installed, repo, platform.isDesktop, now(), androidPackage)
       val installed = if (form.loadedRepo == repo) versions.releaseTag(base, form.releases) else null
       val change = { app: TrackedApp ->
         val moved = app.source != form.source || app.repo != repo

@@ -46,6 +46,7 @@
 
 - **Finds your apps (Android):** reads installed apps, matches known repositories, and suggests `owner/repo` guesses for `io.github.*` and `com.github.*` packages for your confirmation. Add matched apps in one tap with **Add N**, or link any other app by pasting a URL or searching GitHub.
 - **Follows installed and portable programs (Windows):** reads the Windows Registry uninstall hives (skipping system components and browser web apps), honors GitHub URL hints, and lets you pick which `.msi`, `.exe` or `.zip` asset to follow.
+- **Starter catalog:** **More apps by Raghav** on the add screen lists more of the author's apps for Android or Windows. Tap one to open it with the repository filled in, follow it, then install it from its page.
 - **Three Windows install modes:** run `.msi` (`/passive /norestart`) or `.exe` installers with optional custom silent arguments (such as `/S` or `/quiet`), unpack `.zip` archives into a folder with backup, rollback and zip-slip protection, or copy a portable `.exe` while keeping the previous filename.
 - **Checks once a day:** checks GitHub once every 24 hours (polled every 5 minutes while the app is started) and skips if every app was already checked within 24 hours. Manual **Check updates** and the open-app check share the same 24-hour gate. Retrying failed apps and checking a newly added app do not spend the daily check.
 - **Per-app controls:** update one app or all of them in a sequential queue, skip a version, mark unclear versions as installed, include pre-releases per app, or stop following without uninstalling. Release notes show a clean Markdown subset (headings, bullets, bold, code blocks and clickable links, capped at 80 lines).
@@ -74,7 +75,7 @@ ReleaseDeck has no account, ads or analytics. Your tracked app list and optional
 <details>
 <summary>Build from source &amp; developer notes</summary>
 
-Needs JDK 21, the Android SDK (`platform 37.2` and `build-tools;37.0.0`), and access to AppKit catalog `0.2.27` on JitPack (or `mavenLocal`).
+Needs JDK 21, the Android SDK (`platform 37.2` and `build-tools;37.0.0`), and access to AppKit catalog `0.2.34` on JitPack (or `mavenLocal`).
 
 ```bash
 git clone https://github.com/raghavsatyadev/ReleaseDeck.git
@@ -86,6 +87,10 @@ cd ReleaseDeck
 `shared` holds the update engine, Room database and Compose Multiplatform screens. `androidApp` and `desktopApp` provide platform startup and installers. Shared modules come from [AppKit](https://github.com/raghavsatyadev/AppKit).
 
 </details>
+
+## Related Projects
+
+ReleaseDeck recognizes these apps when they are installed and offers them in its starter catalog where they have a build for your platform: [OpenPlayer](https://github.com/raghavsatyadev/OpenPlayer), [OpenEQ](https://github.com/raghavsatyadev/OpenEQ), [PhoneBackup](https://github.com/raghavsatyadev/PhoneBackup), [JobFinder](https://github.com/raghavsatyadev/JobFinder), [DashLink](https://github.com/raghavsatyadev/DashLink), [DeskDeck](https://github.com/raghavsatyadev/DeskDeck), [AndroidWorld](https://github.com/raghavsatyadev/AndroidWorld), [TVFreedom](https://github.com/raghavsatyadev/TVFreedom), [WardenPlus](https://github.com/raghavsatyadev/WardenPlus), [GrammarFix](https://github.com/raghavsatyadev/GrammarFix), [CashbackPicker](https://github.com/raghavsatyadev/CashbackPicker), [BulkYoutubeSearch](https://github.com/raghavsatyadev/BulkYoutubeSearch), [SCUS](https://github.com/raghavsatyadev/SimpleCricketUmpireScorer) and [CameraButton](https://github.com/raghavsatyadev/CameraButton). It is built with [AppKit](https://github.com/raghavsatyadev/AppKit).
 
 ## License
 

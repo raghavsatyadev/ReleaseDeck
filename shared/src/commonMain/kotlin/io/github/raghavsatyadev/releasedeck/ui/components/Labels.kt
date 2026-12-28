@@ -75,7 +75,7 @@ fun TrackedApp.summary(): String {
     AppStatus.NO_FILE -> "$shownLatest has no file for this device"
     AppStatus.NO_RELEASE -> "No releases on GitHub yet"
     AppStatus.ERROR -> error.orEmpty()
-    AppStatus.NOT_INSTALLED -> "Not installed any more"
+    AppStatus.NOT_INSTALLED -> if (assetUrl != null) "Not installed. $shownLatest is ready to install" else "Not installed"
     AppStatus.UNCHECKED -> if (installed == null) "Not checked yet" else "$installed, not checked yet"
   }
 }

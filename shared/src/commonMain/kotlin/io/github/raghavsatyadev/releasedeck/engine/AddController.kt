@@ -31,6 +31,8 @@ class AddController(
       val followed = repository.all()
       val ids = followed.mapTo(mutableSetOf()) { it.id }
       val names = followed.mapNotNullTo(mutableSetOf()) { it.registryName?.lowercase() }
+      // Followed without an installed program, as from the catalog; do not offer it a second time.
+      val unlinked = followed.filter { it.registryName == null }.mapTo(mutableSetOf()) { it.repo.lowercase() }
       val found =
         platform
           .installedApps()
@@ -39,8 +41,15 @@ class AddController(
             val repo = KnownApps.repo(app, platform.isDesktop)
             FoundApp(app, repo, if (repo == null && !platform.isDesktop) KnownApps.guess(app) else null)
           }
+          .filterNot { platform.isDesktop && it.repo?.lowercase() in unlinked }
           .sortedBy { it.app.name.lowercase() }
-      _state.update { it.copy(loading = false, found = found) }
+      val taken = (followed.map { it.repo } + found.mapNotNull { it.repo }).mapTo(mutableSetOf()) { it.lowercase() }
+      // On Android the package name is the id, so a followed package must not be added again.
+      val catalog =
+        KnownApps.suiteCatalog(platform.isDesktop).filter {
+          it.repo.lowercase() !in taken && (platform.isDesktop || it.androidPackage !in ids)
+        }
+      _state.update { it.copy(loading = false, found = found, suite = catalog) }
     }
   }
 
@@ -62,9 +71,16 @@ class AddController(
 
 /** A followed app before its first check. */
 @OptIn(ExperimentalUuidApi::class)
-internal fun newApp(app: InstalledApp?, repo: String, isDesktop: Boolean, now: Long): TrackedApp =
+internal fun newApp(
+  app: InstalledApp?,
+  repo: String,
+  isDesktop: Boolean,
+  now: Long,
+  /** The Android package of an app that is not installed yet. */
+  androidPackage: String? = null,
+): TrackedApp =
   TrackedApp(
-    id = if (isDesktop || app == null) Uuid.random().toString() else app.id,
+    id = (if (isDesktop) null else app?.id ?: androidPackage) ?: Uuid.random().toString(),
     name = app?.name?.let { if (isDesktop) VersionText.withoutVersion(it) else it } ?: repo.substringAfter('/'),
     repo = repo,
     source =

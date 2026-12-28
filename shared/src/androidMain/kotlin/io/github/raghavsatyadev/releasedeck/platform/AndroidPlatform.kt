@@ -96,7 +96,7 @@ class AndroidPlatform(private val context: Context, private val foreground: Fore
 
   override suspend fun install(app: TrackedApp, path: String, onPhase: (InstallPhase) -> Unit): InstallResult {
     onPhase(InstallPhase.VERIFYING)
-    withContext(Dispatchers.IO) { inspector.problem(app.id, path) }?.let { return it }
+    withContext(Dispatchers.IO) { inspector.problem(app.id, path, mayBeNew = app.installedVersion == null) }?.let { return it }
     return installer.install(app.id, File(path), { updatedAt(app.id) }, onPhase)
   }
 
