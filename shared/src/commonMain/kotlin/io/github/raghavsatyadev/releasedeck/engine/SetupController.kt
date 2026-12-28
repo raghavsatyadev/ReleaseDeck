@@ -141,9 +141,8 @@ class SetupController(
     if (form.saving) return
     _state.update { it.copy(saving = true) }
     scope.launch {
-      // The catalog's package only fits while the form still points at the catalog's repository.
-      val androidPackage = form.suite?.takeIf { it.repo.equals(repo, ignoreCase = true) }?.androidPackage
-      val base = form.editing ?: newApp(form.installed, repo, platform.isDesktop, now(), androidPackage)
+      // A catalog app keeps its package even from another repository, such as a fork; the APK check compares it.
+      val base = form.editing ?: newApp(form.installed, repo, platform.isDesktop, now(), form.suite?.androidPackage)
       val installed = if (form.loadedRepo == repo) versions.releaseTag(base, form.releases) else null
       val change = { app: TrackedApp ->
         val moved = app.source != form.source || app.repo != repo
