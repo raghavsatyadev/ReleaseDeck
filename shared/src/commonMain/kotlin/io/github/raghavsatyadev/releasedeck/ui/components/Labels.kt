@@ -52,6 +52,7 @@ val UpdateJob.label: String
     when (this) {
       UpdateJob.Queued -> "Waiting for its turn"
       is UpdateJob.Downloading -> progress?.let { "Downloading ${(it * 100).roundToInt()}%" } ?: "Downloading"
+      UpdateJob.WaitingToInstall -> "Waiting to install"
       UpdateJob.Verifying -> "Checking the file"
       UpdateJob.WaitingForUser -> "Confirm the install to continue"
       UpdateJob.Installing -> "Installing"
@@ -61,7 +62,11 @@ val UpdateJob.label: String
 
 /** Once an installer runs it cannot be stopped safely. */
 val UpdateJob.canCancel: Boolean
-  get() = this is UpdateJob.Queued || this is UpdateJob.Downloading || this is UpdateJob.WaitingForUser
+  get() =
+    this is UpdateJob.Queued ||
+      this is UpdateJob.Downloading ||
+      this is UpdateJob.WaitingToInstall ||
+      this is UpdateJob.WaitingForUser
 
 /** The line under an app's name. */
 fun TrackedApp.summary(): String {

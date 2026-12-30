@@ -9,15 +9,21 @@ import io.github.raghavsatyadev.appkit.diagnostics.DiagnosticsManager
 import kotlin.concurrent.Volatile
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.getAndUpdate
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
-/** Downloads and installs one app after another; ReleaseDeck itself goes last. */
+/**
+ * Downloads apps one by one and installs downloaded apps one by one in parallel;
+ * ReleaseDeck itself goes last.
+ */
 class UpdateQueue(
   private val repository: DeckRepository,
   private val versions: InstalledVersions,
@@ -25,29 +31,54 @@ class UpdateQueue(
   private val downloader: Downloader,
   private val scope: CoroutineScope,
 ) {
+  private class PendingInstall(val app: TrackedApp, val path: String)
+
   val jobs = MutableStateFlow<Map<String, UpdateJob>>(emptyMap())
   /** Updates wait until the user allows ReleaseDeck to install apps. */
   val needsPermission = MutableStateFlow(false)
 
-  private val wake = Channel<Unit>(Channel.CONFLATED)
-  @Volatile private var current: Pair<String, Job>? = null
+  private val downloadWake = Channel<Unit>(Channel.CONFLATED)
+  private val installWake = Channel<Unit>(Channel.CONFLATED)
+  private val ready = MutableStateFlow<Map<String, PendingInstall>>(emptyMap())
+  @Volatile private var activeDownload: Pair<String, Job>? = null
+  @Volatile private var activeInstall: Pair<String, Job>? = null
   @Volatile private var onInstalled: (TrackedApp) -> Unit = {}
 
   fun start(onInstalled: (TrackedApp) -> Unit = {}) {
     this.onInstalled = onInstalled
     scope.launch {
-      for (signal in wake) {
+      for (signal in downloadWake) {
         while (true) {
-          val id = next() ?: break
+          val id = nextDownload() ?: break
           if (!platform.canInstall()) {
             needsPermission.value = true
             break
           }
-          val job = scope.launch { process(id) }
-          current = id to job
+          val job = scope.launch(start = CoroutineStart.LAZY) { downloadOne(id) }
+          activeDownload = id to job
           job.join()
-          current = null
+          activeDownload = null
           // Covers a cancel that came before the job had started.
+          val state = jobs.value[id]
+          if (state == UpdateJob.Queued || state is UpdateJob.Downloading) clear(id)
+          // Unblocks self-update if this was the last non-self app.
+          installWake.trySend(Unit)
+        }
+      }
+    }
+    scope.launch {
+      for (signal in installWake) {
+        while (true) {
+          val id = nextInstallId() ?: break
+          if (!platform.canInstall()) {
+            needsPermission.value = true
+            break
+          }
+          val pending = ready.getAndUpdate { it - id }[id] ?: continue
+          val job = scope.launch(start = CoroutineStart.LAZY) { installOne(pending) }
+          activeInstall = id to job
+          job.join()
+          activeInstall = null
           if (jobs.value[id]?.running == true) clear(id)
         }
       }
@@ -56,25 +87,33 @@ class UpdateQueue(
 
   fun add(ids: List<String>) {
     jobs.update { all -> all + ids.filter { all[it]?.running != true }.associateWith { UpdateJob.Queued } }
-    wake.trySend(Unit)
+    downloadWake.trySend(Unit)
   }
 
   fun cancel(id: String) {
-    val running = current
-    if (running?.first == id) running.second.cancel() else clear(id)
+    val dl = activeDownload
+    if (dl?.first == id) dl.second.cancel()
+    val inst = activeInstall
+    if (inst?.first == id) inst.second.cancel()
+    ready.getAndUpdate { it - id }[id]?.let { platform.deleteDownload(it.path) }
+    if (dl?.first != id && inst?.first != id) clear(id)
+    installWake.trySend(Unit)
   }
 
   /** Called when the app is in front again. */
   fun resume() {
     if (needsPermission.value && platform.canInstall()) {
       needsPermission.value = false
-      wake.trySend(Unit)
+      downloadWake.trySend(Unit)
+      installWake.trySend(Unit)
     }
   }
 
   fun dropWaiting() {
     needsPermission.value = false
-    jobs.update { all -> all.filterValues { it != UpdateJob.Queued } }
+    val dropped = ready.getAndUpdate { emptyMap() }
+    dropped.values.forEach { platform.deleteDownload(it.path) }
+    jobs.update { all -> all.filterValues { it != UpdateJob.Queued && it != UpdateJob.WaitingToInstall } }
   }
 
   fun clearFinished(ids: Set<String>) {
@@ -85,23 +124,77 @@ class UpdateQueue(
     jobs.update { it - id }
   }
 
-  private fun next(): String? {
+  private fun nextDownload(): String? {
     val waiting = jobs.value.filterValues { it == UpdateJob.Queued }.keys
     return waiting.firstOrNull { it != platform.selfId } ?: waiting.firstOrNull()
   }
 
+  private fun nextInstallId(): String? {
+    val waiting = ready.value.keys
+    if (waiting.isEmpty()) return null
+    val other = waiting.firstOrNull { it != platform.selfId }
+    if (other != null) return other
+    // Self-update waits until every other queued or downloading app is done.
+    val otherPending =
+      jobs.value.any { (id, job) ->
+        id != platform.selfId && (job == UpdateJob.Queued || job is UpdateJob.Downloading)
+      }
+    return if (otherPending) null else waiting.firstOrNull()
+  }
+
+  private fun claim(id: String, expected: UpdateJob, next: UpdateJob): Boolean {
+    var claimed = false
+    jobs.update { all ->
+      if (all[id] == expected) {
+        claimed = true
+        all + (id to next)
+      } else {
+        claimed = false
+        all
+      }
+    }
+    return claimed
+  }
+
   private fun show(id: String, job: UpdateJob) = jobs.update { it + (id to job) }
 
-  private suspend fun process(id: String) {
-    show(id, UpdateJob.Downloading(null))
+  private suspend fun downloadOne(id: String) {
+    if (!claim(id, UpdateJob.Queued, UpdateJob.Downloading(null))) return
     var path: String? = null
+    var handedOff = false
     try {
       val app = repository.app(id) ?: return clear(id)
       val file = app.assetName ?: return show(id, UpdateJob.Failed("This release has no file to install"))
       path = platform.downloadPath(app, file)
       if (!download(app, path)) return
+      currentCoroutineContext().ensureActive()
+      val pending = PendingInstall(app, path)
+      show(id, UpdateJob.WaitingToInstall)
+      ready.update { it + (id to pending) }
+      handedOff = true
+      if (!currentCoroutineContext().isActive) {
+        ready.getAndUpdate { it - id }[id]?.let { platform.deleteDownload(it.path) }
+        clear(id)
+        return
+      }
+      installWake.trySend(Unit)
+    } catch (e: CancellationException) {
+      clear(id)
+      throw e
+    } catch (e: Exception) {
+      DiagnosticsManager.recordNonFatal("Update", "Download of $id failed", e)
+      show(id, UpdateJob.Failed("The update stopped with an error. Try again"))
+    } finally {
+      if (!handedOff) path?.let(platform::deleteDownload)
+    }
+  }
+
+  private suspend fun installOne(pending: PendingInstall) {
+    val id = pending.app.id
+    try {
+      if (jobs.value[id] != UpdateJob.WaitingToInstall) return
       val result =
-        platform.install(app, path) { phase ->
+        platform.install(pending.app, pending.path) { phase ->
           show(
             id,
             when (phase) {
@@ -111,15 +204,15 @@ class UpdateQueue(
             },
           )
         }
-      finish(app, result)
+      finish(pending.app, result)
     } catch (e: CancellationException) {
       clear(id)
       throw e
     } catch (e: Exception) {
-      DiagnosticsManager.recordNonFatal("Update", "Update of $id failed", e)
+      DiagnosticsManager.recordNonFatal("Update", "Install of $id failed", e)
       show(id, UpdateJob.Failed("The update stopped with an error. Try again"))
     } finally {
-      path?.let(platform::deleteDownload)
+      platform.deleteDownload(pending.path)
     }
   }
 

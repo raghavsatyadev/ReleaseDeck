@@ -18,6 +18,8 @@ sealed interface UpdateJob {
   /** [progress] is 0..1, or null while the size is unknown. */
   data class Downloading(val progress: Float?) : UpdateJob
 
+  data object WaitingToInstall : UpdateJob
+
   data object Verifying : UpdateJob
 
   data object WaitingForUser : UpdateJob

@@ -87,6 +87,7 @@ fun JobProgress(job: UpdateJob, modifier: Modifier = Modifier) {
   when {
     progress != null -> LinearWavyProgressIndicator(progress = { progress }, modifier = modifier)
     job == UpdateJob.Queued -> LinearWavyProgressIndicator(progress = { 0f }, modifier = modifier)
+    job == UpdateJob.WaitingToInstall -> LinearWavyProgressIndicator(progress = { 1f }, modifier = modifier)
     else -> LinearWavyProgressIndicator(modifier)
   }
 }
