@@ -46,6 +46,7 @@ class DeckServices(
       prefs = prefs,
       repository = repository,
       platform = platform,
+      github = github,
       runner = CheckRunner(prefs, repository, github, picker, versions, now),
       queue = UpdateQueue(repository, versions, platform, Downloader(userAgent), scope),
       versions = versions,

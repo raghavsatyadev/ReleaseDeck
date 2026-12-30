@@ -3,6 +3,8 @@ package io.github.raghavsatyadev.releasedeck.engine
 import io.github.raghavsatyadev.releasedeck.data.DeckPrefs
 import io.github.raghavsatyadev.releasedeck.data.DeckRepository
 import io.github.raghavsatyadev.releasedeck.data.StorageUnavailableException
+import io.github.raghavsatyadev.releasedeck.github.GitHubApi
+import io.github.raghavsatyadev.releasedeck.github.GitHubException
 import io.github.raghavsatyadev.releasedeck.model.TrackedApp
 import io.github.raghavsatyadev.releasedeck.platform.DeckPlatform
 import kotlinx.coroutines.CoroutineScope
@@ -29,13 +31,20 @@ class DeckEngine(
   private val prefs: DeckPrefs,
   private val repository: DeckRepository,
   private val platform: DeckPlatform,
+  private val github: GitHubApi,
   private val runner: CheckRunner,
   private val queue: UpdateQueue,
   private val versions: InstalledVersions,
   private val scope: CoroutineScope,
   private val now: () -> Long,
 ) {
-  private data class Stored(val apps: List<TrackedApp>? = null, val hasToken: Boolean = false, val error: String? = null)
+  private data class Stored(
+    val apps: List<TrackedApp>? = null,
+    val hasToken: Boolean = false,
+    val savingToken: Boolean = false,
+    val tokenError: String? = null,
+    val error: String? = null,
+  )
 
   private data class Gate(val developer: Boolean, val lastCheckAt: Long, val limitedUntil: Long, val progress: Pair<Int, Int>?)
 
@@ -74,6 +83,8 @@ class DeckEngine(
           now = at,
           developer = gate.developer,
           hasToken = stored.hasToken,
+          savingToken = stored.savingToken,
+          tokenError = stored.tokenError,
           askInstallPermission = ask,
         )
       }
@@ -232,16 +243,43 @@ class DeckEngine(
 
   fun setToken(token: String?) {
     scope.launch {
+      val trimmed = token?.trim()?.takeIf { it.isNotEmpty() }
+      if (trimmed == null) {
+        try {
+          repository.setToken(null)
+        } catch (e: StorageUnavailableException) {
+          say(e.message ?: "The token could not be removed")
+          return@launch
+        }
+        prefs.setRateLimitedUntil(0)
+        stored.update { it.copy(hasToken = false, savingToken = false, tokenError = null) }
+        say("Token removed")
+        return@launch
+      }
+      if (stored.value.savingToken) return@launch
+      stored.update { it.copy(savingToken = true, tokenError = null) }
       try {
-        repository.setToken(token)
+        github.verifyToken(trimmed)
+      } catch (e: GitHubException) {
+        val msg =
+          when (e) {
+            is GitHubException.BadToken -> "GitHub rejected this token. Check that it was copied completely and hasn't expired"
+            is GitHubException.Offline -> "Could not reach GitHub to verify the token"
+            else -> e.message ?: "Could not verify the token with GitHub"
+          }
+        stored.update { it.copy(savingToken = false, tokenError = msg) }
+        return@launch
+      }
+      try {
+        repository.setToken(trimmed)
       } catch (e: StorageUnavailableException) {
-        say(e.message ?: "The token could not be saved")
+        stored.update { it.copy(savingToken = false, tokenError = e.message ?: "The token could not be saved") }
         return@launch
       }
       // The new account has its own hourly limit.
       prefs.setRateLimitedUntil(0)
-      stored.value = stored.value.copy(hasToken = repository.token() != null)
-      say(if (token.isNullOrBlank()) "Token removed" else "Token saved")
+      stored.update { it.copy(hasToken = repository.token() != null, savingToken = false, tokenError = null) }
+      say("Token verified and saved")
     }
   }
 

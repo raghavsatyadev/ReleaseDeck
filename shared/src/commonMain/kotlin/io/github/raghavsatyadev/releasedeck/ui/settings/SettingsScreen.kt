@@ -24,6 +24,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -65,6 +66,8 @@ fun SettingsScreen(
   hasToken: Boolean,
   actions: DeckActions,
   onBack: () -> Unit,
+  savingToken: Boolean = false,
+  tokenError: String? = null,
   showDiagnostics: Boolean = true,
   updates: AppUpdates = LocalAppUpdates.current,
 ) {
@@ -98,7 +101,7 @@ fun SettingsScreen(
             developer,
             actions.onDeveloper,
           )
-          TokenCard(hasToken, actions)
+          TokenCard(hasToken, savingToken, tokenError, actions)
           DeckCard {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
               CardTitle("Setup Guide", "Shows the first steps again", Modifier.weight(1f))
@@ -116,9 +119,10 @@ fun SettingsScreen(
 }
 
 @Composable
-private fun TokenCard(hasToken: Boolean, actions: DeckActions) {
+private fun TokenCard(hasToken: Boolean, savingToken: Boolean, tokenError: String?, actions: DeckActions) {
   var draft by remember { mutableStateOf("") }
   var confirmRemove by remember { mutableStateOf(false) }
+  LaunchedEffect(hasToken) { if (hasToken) draft = "" }
   if (confirmRemove) {
     ConfirmDialog(
       icon = DeckIcons.Delete,
@@ -148,18 +152,18 @@ private fun TokenCard(hasToken: Boolean, actions: DeckActions) {
       modifier = Modifier.fillMaxWidth(),
       label = { Text("Token") },
       singleLine = true,
+      enabled = !savingToken,
+      isError = tokenError != null,
+      supportingText = tokenError?.let { msg -> { Text(msg) } },
       visualTransformation = PasswordVisualTransformation(),
       keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Password),
     )
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
       MainButton(
-        "Save token",
-        {
-          actions.onToken(draft)
-          draft = ""
-        },
+        if (savingToken) "Verifying…" else "Save token",
+        { actions.onToken(draft) },
         icon = DeckIcons.Key,
-        enabled = draft.isNotBlank(),
+        enabled = draft.isNotBlank() && !savingToken,
       )
       TonalButton("Create one on GitHub", { actions.onOpenUrl(NEW_TOKEN_URL) }, icon = AppKitIcons.OpenInNew)
     }

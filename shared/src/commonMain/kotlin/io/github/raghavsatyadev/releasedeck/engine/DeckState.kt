@@ -46,6 +46,8 @@ data class DeckState(
   val now: Long = 0,
   val developer: Boolean = false,
   val hasToken: Boolean = false,
+  val savingToken: Boolean = false,
+  val tokenError: String? = null,
   /** Android has not allowed ReleaseDeck to install apps yet, and an update is waiting for it. */
   val askInstallPermission: Boolean = false,
 ) {

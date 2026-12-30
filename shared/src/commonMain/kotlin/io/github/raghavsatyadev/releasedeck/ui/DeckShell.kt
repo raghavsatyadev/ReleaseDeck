@@ -263,6 +263,8 @@ private fun deckEntries(
       background = state().background,
       developer = state().deck.developer,
       hasToken = state().deck.hasToken,
+      savingToken = state().deck.savingToken,
+      tokenError = state().deck.tokenError,
       actions = actions,
       onBack = ::back,
       showDiagnostics = showDiagnostics,

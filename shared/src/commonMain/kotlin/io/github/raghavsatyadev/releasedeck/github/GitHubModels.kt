@@ -56,6 +56,9 @@ interface GitHubApi {
   suspend fun releases(repo: String, token: String?): List<ReleaseDto>
 
   suspend fun searchRepos(query: String, token: String?): List<RepoDto>
+
+  /** Verifies that [token] is accepted by GitHub. Throws [GitHubException] on invalid token or network failure. */
+  suspend fun verifyToken(token: String)
 }
 
 private val slug = Regex("[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?/[A-Za-z0-9._-]+")

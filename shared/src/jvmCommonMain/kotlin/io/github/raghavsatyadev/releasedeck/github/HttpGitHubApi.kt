@@ -23,6 +23,14 @@ class HttpGitHubApi(private val userAgent: String, private val now: () -> Long =
     return json.decodeFromString<RepoSearchDto>(get("/search/repositories?q=$q&per_page=8", token)).items
   }
 
+  override suspend fun verifyToken(token: String) {
+    val trimmed = token.trim()
+    if (trimmed.isEmpty()) throw GitHubException.BadToken()
+    // /rate_limit works for every PAT including zero-permission fine-grained tokens,
+    // and returns 401 when the token is invalid, expired, or revoked.
+    get("/rate_limit", trimmed)
+  }
+
   private suspend fun get(path: String, token: String?): String =
     withContext(Dispatchers.IO) {
       try {
