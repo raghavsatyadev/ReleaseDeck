@@ -1,4 +1,4 @@
-@file:OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalLayoutApi::class)
+@file:OptIn(ExperimentalLayoutApi::class)
 
 package io.github.raghavsatyadev.releasedeck.ui.detail
 
@@ -19,11 +19,8 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -37,8 +34,11 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import io.github.raghavsatyadev.appkit.components.AppKitIcons
 import io.github.raghavsatyadev.appkit.components.ConfirmDialog
-import io.github.raghavsatyadev.appkit.components.StatusPill
-import io.github.raghavsatyadev.appkit.components.StatusTone
+import io.github.raghavsatyadev.appkit.energy.EnergyBadge
+import io.github.raghavsatyadev.appkit.energy.EnergyGhostButton
+import io.github.raghavsatyadev.appkit.energy.EnergyHue
+import io.github.raghavsatyadev.appkit.energy.EnergyScaffold
+import io.github.raghavsatyadev.appkit.energy.StageLight
 import io.github.raghavsatyadev.appkit.nav3.sharedContainer
 import io.github.raghavsatyadev.releasedeck.engine.AppStatus
 import io.github.raghavsatyadev.releasedeck.engine.UpdateJob
@@ -69,13 +69,15 @@ import io.github.raghavsatyadev.releasedeck.ui.theme.DeckPreview
 /** One app on its own screen, for narrow windows. */
 @Composable
 fun DetailScreen(app: TrackedApp, job: UpdateJob?, actions: DeckActions, onEdit: () -> Unit, onBack: () -> Unit) {
-  Scaffold(
-    Modifier.sharedContainer("app-${app.id}", fullScreen = true, backdrop = MaterialTheme.colorScheme.surface),
+  val status = app.status()
+  EnergyScaffold(
+    Modifier.sharedContainer("app-${app.id}", fullScreen = true, backdrop = MaterialTheme.colorScheme.background),
     topBar = { DeckTopBar(app.name, onBack) },
   ) { padding ->
+    StageLight(hue = { status.hue }, gain = { 0.30f })
     DetailContent(
       app, job, actions, onEdit, onRemoved = onBack,
-      Modifier.padding(top = padding.calculateTopPadding())
+      Modifier.padding(padding)
         .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)),
     )
   }
@@ -110,14 +112,13 @@ fun DetailContent(
 
 @Composable
 private fun VersionCard(app: TrackedApp, job: UpdateJob?, actions: DeckActions) {
-  val scheme = MaterialTheme.colorScheme
   val status = app.status()
-  DeckCard {
+  DeckCard(hue = status.hue, glow = { 0.45f }) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
       TrackedAppIcon(app, hasUpdate = status == AppStatus.UPDATE, size = 56.dp)
       Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(app.name, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-        StatusPill(status.title, status.tone)
+        EnergyBadge(hue = status.hue) { Text(status.title) }
       }
     }
     if (app.latestTag != null) {
@@ -167,7 +168,7 @@ private fun VersionButtons(app: TrackedApp, status: AppStatus, job: UpdateJob?, 
     if (asksUser) TonalButton("Mark as installed", { actions.onMarkInstalled(app.id) }, icon = DeckIcons.CheckCircle)
     if (status == AppStatus.UPDATE && job == null) TonalButton("Skip this version", { actions.onSkip(app.id) }, icon = DeckIcons.Skip)
     if (status == AppStatus.SKIPPED) TonalButton("Stop skipping ${app.shownLatest}", { actions.onUnskip(app.id) }, icon = DeckIcons.Refresh)
-    if (job != null) TextButton(onClick = { actions.onDismissJob(app.id) }) { Text("Dismiss") }
+    if (job != null) EnergyGhostButton(onClick = { actions.onDismissJob(app.id) }) { Text("Dismiss") }
   }
 }
 
@@ -237,13 +238,13 @@ private val AppStatus.title: String
       AppStatus.UNCHECKED -> "Not checked yet"
     }
 
-private val AppStatus.tone: StatusTone
+private val AppStatus.hue: EnergyHue
   get() =
     when (this) {
-      AppStatus.UPDATE -> StatusTone.Neutral
-      AppStatus.UP_TO_DATE -> StatusTone.Positive
-      AppStatus.ERROR -> StatusTone.Negative
-      else -> StatusTone.Muted
+      AppStatus.UPDATE -> EnergyHue.Gold
+      AppStatus.UP_TO_DATE -> EnergyHue.Emerald
+      AppStatus.ERROR -> EnergyHue.Coral
+      else -> EnergyHue.Cobalt
     }
 
 @Preview(name = "Detail", widthDp = 412, heightDp = 880)

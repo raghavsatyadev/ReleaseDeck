@@ -1,21 +1,22 @@
-@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
-
 package io.github.raghavsatyadev.releasedeck.ui.home
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import io.github.raghavsatyadev.appkit.energy.EnergyBar
+import io.github.raghavsatyadev.appkit.energy.EnergyHue
+import io.github.raghavsatyadev.appkit.energy.EnergyIconButton
+import io.github.raghavsatyadev.appkit.energy.rememberContinuousEnergyTime
+import io.github.raghavsatyadev.appkit.motion.animationsEnabled
 import io.github.raghavsatyadev.releasedeck.engine.AppStatus
+import kotlin.math.sin
 import io.github.raghavsatyadev.releasedeck.engine.UpdateJob
 import io.github.raghavsatyadev.releasedeck.engine.status
 import io.github.raghavsatyadev.releasedeck.model.TrackedApp
@@ -66,13 +67,12 @@ fun AppRow(
     trailing = {
       when {
         job?.canCancel == true ->
-          IconButton(onClick = onCancel) { Icon(DeckIcons.Close, contentDescription = "Cancel update of ${app.name}") }
+          EnergyIconButton(onClick = onCancel) { Icon(DeckIcons.Close, contentDescription = "Cancel update of ${app.name}") }
         job?.running == true -> Unit
         job is UpdateJob.Note ->
-          IconButton(onClick = onDismissJob) { Icon(DeckIcons.Close, contentDescription = "Dismiss message for ${app.name}") }
+          EnergyIconButton(onClick = onDismissJob) { Icon(DeckIcons.Close, contentDescription = "Dismiss message for ${app.name}") }
         hasUpdate -> {
           val text = if (job is UpdateJob.Failed) "Retry" else "Update"
-          // A tonal button has the colour of the selected row, so it would disappear there.
           if (selected) MainButton(text, onUpdate) else TonalButton(text, onUpdate)
         }
       }
@@ -85,10 +85,18 @@ fun AppRow(
 fun JobProgress(job: UpdateJob, modifier: Modifier = Modifier) {
   val progress = (job as? UpdateJob.Downloading)?.progress
   when {
-    progress != null -> LinearWavyProgressIndicator(progress = { progress }, modifier = modifier)
-    job == UpdateJob.Queued -> LinearWavyProgressIndicator(progress = { 0f }, modifier = modifier)
-    job == UpdateJob.WaitingToInstall -> LinearWavyProgressIndicator(progress = { 1f }, modifier = modifier)
-    else -> LinearWavyProgressIndicator(modifier)
+    progress != null -> EnergyBar(progress = { progress }, hue = EnergyHue.Cobalt, modifier = modifier)
+    job == UpdateJob.Queued -> EnergyBar(progress = { 0.08f }, hue = EnergyHue.Gold, modifier = modifier)
+    job == UpdateJob.WaitingToInstall -> EnergyBar(progress = { 1f }, hue = EnergyHue.Emerald, modifier = modifier)
+    else -> {
+      val motion = animationsEnabled()
+      val t = rememberContinuousEnergyTime(active = motion, periodSeconds = 1.8f, maxFps = 60)
+      EnergyBar(
+        progress = { if (!motion) 0.45f else 0.25f + 0.50f * ((sin(t.floatValue * 3.49f) + 1f) * 0.5f) },
+        hue = EnergyHue.Cobalt,
+        modifier = modifier,
+      )
+    }
   }
 }
 

@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
@@ -42,6 +41,7 @@ import androidx.navigation3.scene.rememberNavigationEventState
 import androidx.navigation3.scene.rememberSceneState
 import androidx.navigation3.ui.NavDisplay
 import androidx.savedstate.serialization.SavedStateConfiguration
+import io.github.raghavsatyadev.appkit.energy.EnergySnackbarHost
 import io.github.raghavsatyadev.appkit.motion.animationsEnabled
 import io.github.raghavsatyadev.appkit.nav3.LocalSharedTransitionScope
 import io.github.raghavsatyadev.appkit.nav3.NavTransitions
@@ -162,7 +162,7 @@ fun DeckShell(
       val route = backStack.lastOrNull()
       val setupHasSave = state.setup.loadedRepo != null || state.setup.editing != null
       val lift = if (route == HomeRoute || (route == SetupRoute && setupHasSave)) 80.dp else 8.dp
-      SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().imePadding().padding(bottom = lift))
+      EnergySnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().imePadding().padding(bottom = lift))
     }
   }
 

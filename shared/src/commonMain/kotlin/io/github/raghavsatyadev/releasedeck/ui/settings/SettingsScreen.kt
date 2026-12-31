@@ -1,4 +1,4 @@
-@file:OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalLayoutApi::class)
+@file:OptIn(ExperimentalLayoutApi::class)
 
 package io.github.raghavsatyadev.releasedeck.ui.settings
 
@@ -17,12 +17,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -38,8 +32,13 @@ import androidx.compose.ui.unit.dp
 import io.github.raghavsatyadev.appkit.components.AppKitIcons
 import io.github.raghavsatyadev.appkit.components.ConfirmDialog
 import io.github.raghavsatyadev.appkit.diagnostics.ui.DiagnosticsSettingsSection
+import io.github.raghavsatyadev.appkit.energy.EnergyHue
+import io.github.raghavsatyadev.appkit.energy.EnergyScaffold
+import io.github.raghavsatyadev.appkit.energy.EnergyTextField
+import io.github.raghavsatyadev.appkit.energy.EnergyThemeSwitchRow
+import io.github.raghavsatyadev.appkit.energy.GlassPanel
+import io.github.raghavsatyadev.appkit.energy.StageLight
 import io.github.raghavsatyadev.appkit.theme.AppThemeMode
-import io.github.raghavsatyadev.appkit.theme.ui.ExpressiveThemeSwitchRow
 import io.github.raghavsatyadev.appkit.updater.AppUpdates
 import io.github.raghavsatyadev.appkit.updater.ui.UpdateSettingsRow
 import io.github.raghavsatyadev.releasedeck.ui.DeckActions
@@ -71,47 +70,53 @@ fun SettingsScreen(
   showDiagnostics: Boolean = true,
   updates: AppUpdates = LocalAppUpdates.current,
 ) {
-  Scaffold(topBar = { DeckTopBar("Settings", onBack) }) { padding ->
+  EnergyScaffold(topBar = { DeckTopBar("Settings", onBack) }) { padding ->
+    StageLight(hue = { EnergyHue.Cobalt }, gain = { 0.28f })
     Column(
       Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).imePadding().verticalScroll(rememberScrollState()).padding(vertical = 16.dp),
       horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-      Column(Modifier.widthIn(max = 712.dp).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        // This row brings its own 16dp side padding.
-        ExpressiveThemeSwitchRow(mode = theme, onModeChange = actions.onTheme, title = "Appearance")
-        Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-          SwitchCard(
-            "Automatic check",
-            "Looks for updates once every 24 hours while ReleaseDeck is open. Nothing is downloaded or installed by itself",
-            autoCheck,
-            actions.onAutoCheck,
+      Column(Modifier.widthIn(max = 712.dp).fillMaxWidth().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        GlassPanel(shape = RoundedCornerShape(24.dp), modifier = Modifier.fillMaxWidth()) {
+          EnergyThemeSwitchRow(
+            mode = theme,
+            onModeChange = actions.onTheme,
+            title = "Appearance",
+            lightLabel = "Light",
+            darkLabel = "Dark",
           )
-          if (background != null) {
-            SwitchCard(
-              if (isDesktop) "Start with Windows" else "Check in the background",
-              if (isDesktop) "Starts in the tray after you sign in, and stays there when you close the window, so the daily check still runs"
-              else "Runs the same daily check while ReleaseDeck is closed and shows a notification when it finds a new version",
-              background,
-              actions.onBackgroundCheck,
-            )
-          }
+        }
+        SwitchCard(
+          "Automatic check",
+          "Looks for updates once every 24 hours while ReleaseDeck is open. Nothing is downloaded or installed by itself",
+          autoCheck,
+          actions.onAutoCheck,
+        )
+        if (background != null) {
           SwitchCard(
-            "Developer checks",
-            "Check for updates on every tap instead of once every 24 hours. GitHub's own hourly limit still applies",
-            developer,
-            actions.onDeveloper,
+            if (isDesktop) "Start with Windows" else "Check in the background",
+            if (isDesktop) "Starts in the tray after you sign in, and stays there when you close the window, so the daily check still runs"
+            else "Runs the same daily check while ReleaseDeck is closed and shows a notification when it finds a new version",
+            background,
+            actions.onBackgroundCheck,
           )
-          TokenCard(hasToken, savingToken, tokenError, actions)
-          DeckCard {
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-              CardTitle("Setup Guide", "Shows the first steps again", Modifier.weight(1f))
-              TonalButton("Re-run", actions.onRerunSetup, icon = DeckIcons.PlayCircle)
-            }
+        }
+        SwitchCard(
+          "Developer checks",
+          "Check for updates on every tap instead of once every 24 hours. GitHub's own hourly limit still applies",
+          developer,
+          actions.onDeveloper,
+        )
+        TokenCard(hasToken, savingToken, tokenError, actions)
+        DeckCard {
+          Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            CardTitle("Setup Guide", "Shows the first steps again", Modifier.weight(1f))
+            TonalButton("Re-run", actions.onRerunSetup, icon = DeckIcons.PlayCircle)
           }
-          if (showDiagnostics) DiagnosticsSettingsSection()
-          if (updates.isEnabled) {
-            Surface(shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.surfaceContainerLow) { UpdateSettingsRow(updates) }
-          }
+        }
+        if (showDiagnostics) DiagnosticsSettingsSection()
+        if (updates.isEnabled) {
+          GlassPanel(shape = RoundedCornerShape(24.dp), modifier = Modifier.fillMaxWidth()) { UpdateSettingsRow(updates) }
         }
       }
     }
@@ -146,15 +151,15 @@ private fun TokenCard(hasToken: Boolean, savingToken: Boolean, tokenError: Strin
       TonalButton("Remove token", { confirmRemove = true }, icon = DeckIcons.Delete)
       return@DeckCard
     }
-    OutlinedTextField(
+    EnergyTextField(
       value = draft,
       onValueChange = { draft = it },
       modifier = Modifier.fillMaxWidth(),
-      label = { Text("Token") },
+      label = "Token",
       singleLine = true,
       enabled = !savingToken,
       isError = tokenError != null,
-      supportingText = tokenError?.let { msg -> { Text(msg) } },
+      supportingText = tokenError,
       visualTransformation = PasswordVisualTransformation(),
       keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Password),
     )

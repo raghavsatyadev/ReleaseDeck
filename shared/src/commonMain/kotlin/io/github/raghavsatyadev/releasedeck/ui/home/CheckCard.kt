@@ -1,16 +1,14 @@
-@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
-
 package io.github.raghavsatyadev.releasedeck.ui.home
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
@@ -18,11 +16,17 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import io.github.raghavsatyadev.appkit.energy.AuroraShape
+import io.github.raghavsatyadev.appkit.energy.EnergyBar
+import io.github.raghavsatyadev.appkit.energy.EnergyCometPill
+import io.github.raghavsatyadev.appkit.energy.EnergyHue
+import io.github.raghavsatyadev.appkit.energy.GlassPanel
+import io.github.raghavsatyadev.appkit.energy.aurora
+import io.github.raghavsatyadev.appkit.energy.rememberEnergyTime
 import io.github.raghavsatyadev.releasedeck.engine.AppStatus
 import io.github.raghavsatyadev.releasedeck.engine.CheckState
 import io.github.raghavsatyadev.releasedeck.engine.DeckState
 import io.github.raghavsatyadev.releasedeck.engine.status
-import io.github.raghavsatyadev.releasedeck.ui.components.DeckCard
 import io.github.raghavsatyadev.releasedeck.ui.components.MainButton
 import io.github.raghavsatyadev.releasedeck.ui.components.PreviewApps
 import io.github.raghavsatyadev.releasedeck.ui.components.agoText
@@ -35,36 +39,72 @@ import io.github.raghavsatyadev.releasedeck.ui.theme.DeckPreview
 @Composable
 fun CheckCard(state: DeckState, onCheck: () -> Unit, modifier: Modifier = Modifier) {
   val check = state.check
-  DeckCard(modifier) {
-    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-      Text(
-        headline(state),
-        Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-        style = MaterialTheme.typography.headlineSmall.tabular,
-        fontWeight = FontWeight.Bold,
-      )
-      Text(detail(state), style = MaterialTheme.typography.bodyMedium.tabular, color = MaterialTheme.colorScheme.onSurfaceVariant)
+  val updates = state.apps.count { it.status() == AppStatus.UPDATE }
+  val cardHue =
+    when {
+      check is CheckState.Running -> EnergyHue.Cobalt
+      updates > 0 -> EnergyHue.Gold
+      state.apps.isNotEmpty() && state.apps.all { it.status() == AppStatus.UP_TO_DATE } -> EnergyHue.Emerald
+      else -> EnergyHue.Cobalt
     }
-    if (check is CheckState.Running) {
-      LinearWavyProgressIndicator(
-        progress = { if (check.total == 0) 0f else check.done.toFloat() / check.total },
-        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+  val cardTime = rememberEnergyTime(cardHue, check)
+  GlassPanel(
+    modifier = modifier.fillMaxWidth(),
+    shape = androidx.compose.foundation.shape.RoundedCornerShape(26.dp),
+    hue = cardHue,
+    glow = { 0.55f },
+  ) {
+    Column(
+      Modifier
+        .fillMaxWidth()
+        .aurora(hue = { cardHue }, shape = AuroraShape.HORIZON, time = cardTime, gain = { 0.44f })
+        .padding(18.dp),
+      verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+      Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.Top,
+      ) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+          Text(
+            headline(state),
+            Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+            style = MaterialTheme.typography.headlineSmall.tabular,
+            fontWeight = FontWeight.Bold,
+          )
+          Text(detail(state), style = MaterialTheme.typography.bodyMedium.tabular, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        if (check is CheckState.Running) {
+          EnergyCometPill(
+            text = "${check.done}/${check.total}",
+            active = true,
+            hue = EnergyHue.Cobalt,
+          )
+        }
+      }
+      if (check is CheckState.Running) {
+        EnergyBar(
+          progress = { if (check.total == 0) 0f else check.done.toFloat() / check.total },
+          hue = EnergyHue.Cobalt,
+          modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
+        )
+      }
+      MainButton(
+        text =
+          when (check) {
+            CheckState.Ready -> "Check updates"
+            is CheckState.Running -> "Checking"
+            is CheckState.NextAt -> "Next check in ${waitText(check.at - state.now)}"
+            is CheckState.RetryFailed -> if (check.count == 1) "Retry 1 app" else "Retry ${check.count} apps"
+            is CheckState.RateLimited -> "Try again in ${waitText(check.at - state.now)}"
+          },
+        onClick = onCheck,
+        modifier = Modifier.fillMaxWidth(),
+        icon = if (check is CheckState.NextAt || check is CheckState.RateLimited) DeckIcons.History else DeckIcons.Refresh,
+        enabled = check == CheckState.Ready || check is CheckState.RetryFailed,
       )
     }
-    MainButton(
-      text =
-        when (check) {
-          CheckState.Ready -> "Check updates"
-          is CheckState.Running -> "Checking"
-          is CheckState.NextAt -> "Next check in ${waitText(check.at - state.now)}"
-          is CheckState.RetryFailed -> if (check.count == 1) "Retry 1 app" else "Retry ${check.count} apps"
-          is CheckState.RateLimited -> "Try again in ${waitText(check.at - state.now)}"
-        },
-      onClick = onCheck,
-      modifier = Modifier.fillMaxWidth(),
-      icon = if (check is CheckState.NextAt || check is CheckState.RateLimited) DeckIcons.History else DeckIcons.Refresh,
-      enabled = check == CheckState.Ready || check is CheckState.RetryFailed,
-    )
   }
 }
 

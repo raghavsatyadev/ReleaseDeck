@@ -5,6 +5,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
+import io.github.raghavsatyadev.appkit.energy.EnergyThemeToggleButton
 import io.github.raghavsatyadev.appkit.onboarding.ChecklistSparkGraphic
 import io.github.raghavsatyadev.appkit.onboarding.OnboardingFlowScaffold
 import io.github.raghavsatyadev.appkit.onboarding.OnboardingJourneyGraph
@@ -16,7 +17,6 @@ import io.github.raghavsatyadev.appkit.onboarding.PulsingRadarGraphic
 import io.github.raghavsatyadev.appkit.onboarding.ShieldPulseGraphic
 import io.github.raghavsatyadev.appkit.onboarding.rememberOnboardingFlowState
 import io.github.raghavsatyadev.appkit.theme.AppThemeMode
-import io.github.raghavsatyadev.appkit.theme.ui.ExpressiveThemeToggleButton
 import io.github.raghavsatyadev.releasedeck.ui.theme.DeckIcons
 import io.github.raghavsatyadev.releasedeck.ui.theme.DeckPreview
 
@@ -48,7 +48,14 @@ fun DeckOnboarding(
     state = flow,
     modifier = modifier,
     onSkip = { complete() },
-    topBarTrailing = { ExpressiveThemeToggleButton(mode = theme, onModeChange = onThemeChange) },
+    topBarTrailing = {
+      EnergyThemeToggleButton(
+        mode = theme,
+        onModeChange = onThemeChange,
+        toLightLabel = "Switch to light theme",
+        toDarkLabel = "Switch to dark theme",
+      )
+    },
   )
 }
 

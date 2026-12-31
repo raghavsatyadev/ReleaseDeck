@@ -1,5 +1,3 @@
-@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
-
 package io.github.raghavsatyadev.releasedeck.ui.add
 
 import androidx.compose.foundation.layout.Arrangement
@@ -22,13 +20,8 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -38,6 +31,13 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import io.github.raghavsatyadev.appkit.components.AppKitIcons
 import io.github.raghavsatyadev.appkit.components.LoadingState
+import io.github.raghavsatyadev.appkit.energy.EnergyHue
+import io.github.raghavsatyadev.appkit.energy.EnergyIconButton
+import io.github.raghavsatyadev.appkit.energy.EnergyScaffold
+import io.github.raghavsatyadev.appkit.energy.EnergyTextField
+import io.github.raghavsatyadev.appkit.energy.FourPointSparkIcon
+import io.github.raghavsatyadev.appkit.energy.StageLight
+import io.github.raghavsatyadev.appkit.energy.filamentPill
 import io.github.raghavsatyadev.releasedeck.engine.AddState
 import io.github.raghavsatyadev.releasedeck.engine.FoundApp
 import io.github.raghavsatyadev.releasedeck.engine.KnownApps
@@ -67,11 +67,12 @@ fun AddScreen(
   onPickSuite: (SuiteApp) -> Unit,
   onBack: () -> Unit,
 ) {
-  Scaffold(topBar = { DeckTopBar("Add apps", onBack) }) { padding ->
+  EnergyScaffold(topBar = { DeckTopBar("Add apps", onBack) }) { padding ->
+    StageLight(hue = { EnergyHue.Cobalt }, gain = { 0.30f })
     val navigation = WindowInsets.navigationBars.exclude(WindowInsets.ime).asPaddingValues()
     Box(
       Modifier.fillMaxSize()
-        .padding(top = padding.calculateTopPadding())
+        .padding(padding)
         .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
         .imePadding(),
       contentAlignment = Alignment.TopCenter,
@@ -100,16 +101,15 @@ fun AddScreen(
 
 @Composable
 private fun SearchField(query: String, onSearch: (String) -> Unit) {
-  OutlinedTextField(
+  EnergyTextField(
     value = query,
     onValueChange = onSearch,
-    modifier = Modifier.fillMaxWidth(),
-    placeholder = { Text("Search apps") },
-    leadingIcon = { Icon(DeckIcons.Search, contentDescription = null) },
+    modifier = Modifier.fillMaxWidth().filamentPill(continuous = true),
+    placeholder = "Search apps",
+    leadingIcon = { FourPointSparkIcon(size = 20.dp) },
     trailingIcon =
-      if (query.isEmpty()) null else ({ IconButton(onClick = { onSearch("") }) { Icon(DeckIcons.Close, contentDescription = "Clear search") } }),
+      if (query.isEmpty()) null else ({ EnergyIconButton(onClick = { onSearch("") }) { Icon(DeckIcons.Close, contentDescription = "Clear search") } }),
     singleLine = true,
-    shape = CircleShape,
   )
 }
 

@@ -4,28 +4,14 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.graphics.Color
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.unit.dp
+import io.github.raghavsatyadev.appkit.energy.EnergyHue
+import io.github.raghavsatyadev.appkit.energy.LocalAppEnergyHue
+import io.github.raghavsatyadev.appkit.energy.energyDarkColorScheme
+import io.github.raghavsatyadev.appkit.energy.energyLightColorScheme
 import io.github.raghavsatyadev.appkit.theme.AppThemeMode
-import io.github.raghavsatyadev.appkit.theme.ui.BrandPalette
 import io.github.raghavsatyadev.appkit.theme.ui.ExpressiveAppTheme
-
-/** Spruce green for actions, slate blue for links to GitHub, amber only for waiting updates. */
-val DeckPalette =
-  BrandPalette(
-    primaryLight = Color(0xFF1F6B4F),
-    primaryDark = Color(0xFF8AD6B1),
-    secondaryLight = Color(0xFF3F6287),
-    secondaryDark = Color(0xFFA8C9EE),
-    tertiaryLight = Color(0xFF8A5A00),
-    tertiaryDark = Color(0xFFF5BD5C),
-    errorLight = Color(0xFFBA1A1A),
-    errorDark = Color(0xFFFFB4AB),
-    surfaceLight = Color(0xFFF6FAF6),
-    surfaceDark = Color(0xFF111613),
-    inkLight = Color(0xFF17201B),
-    inkDark = Color(0xFFE2EAE4),
-  )
 
 /** Corners of one row in a grouped list: 24dp outside, 4dp inside. */
 fun segmentedItemShape(index: Int, count: Int): RoundedCornerShape {
@@ -37,14 +23,32 @@ fun segmentedItemShape(index: Int, count: Int): RoundedCornerShape {
   }
 }
 
+/** Borealis Cobalt + Emerald + Gold theme for ReleaseDeck (Android + Desktop). */
 @Composable
 fun DeckTheme(mode: AppThemeMode, content: @Composable () -> Unit) {
-  ExpressiveAppTheme(mode = mode, palette = DeckPalette, content = content)
+  val dark = mode == AppThemeMode.DARK
+  val scheme =
+    if (dark) {
+      energyDarkColorScheme(
+        hue = EnergyHue.Cobalt,
+        secondary = EnergyHue.Emerald,
+        tertiary = EnergyHue.Gold,
+      )
+    } else {
+      energyLightColorScheme(
+        hue = EnergyHue.Cobalt,
+        secondary = EnergyHue.Emerald,
+        tertiary = EnergyHue.Gold,
+      )
+    }
+  CompositionLocalProvider(LocalAppEnergyHue provides EnergyHue.Cobalt) {
+    ExpressiveAppTheme(mode = mode, colorScheme = scheme, content = content)
+  }
 }
 
 @Composable
 fun DeckPreview(dark: Boolean = false, content: @Composable () -> Unit) {
   DeckTheme(mode = AppThemeMode.of(dark)) {
-    Surface(color = MaterialTheme.colorScheme.surface, content = content)
+    Surface(color = MaterialTheme.colorScheme.background, content = content)
   }
 }

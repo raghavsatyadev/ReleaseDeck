@@ -1,4 +1,4 @@
-@file:OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalLayoutApi::class)
+@file:OptIn(ExperimentalLayoutApi::class)
 
 package io.github.raghavsatyadev.releasedeck.ui.setup
 
@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -16,26 +15,30 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import io.github.raghavsatyadev.appkit.energy.EnergyBar
+import io.github.raghavsatyadev.appkit.energy.EnergyDivider
+import io.github.raghavsatyadev.appkit.energy.EnergyHue
+import io.github.raghavsatyadev.appkit.energy.EnergyScaffold
+import io.github.raghavsatyadev.appkit.energy.EnergyTextField
+import io.github.raghavsatyadev.appkit.energy.GlassPanel
+import io.github.raghavsatyadev.appkit.energy.StageLight
+import io.github.raghavsatyadev.appkit.energy.rememberContinuousEnergyTime
+import io.github.raghavsatyadev.appkit.motion.animationsEnabled
 import io.github.raghavsatyadev.releasedeck.engine.SetupState
+import kotlin.math.sin
 import io.github.raghavsatyadev.releasedeck.github.AssetDto
 import io.github.raghavsatyadev.releasedeck.github.ReleaseDto
 import io.github.raghavsatyadev.releasedeck.github.RepoDto
@@ -60,14 +63,14 @@ fun SetupScreen(state: SetupState, isDesktop: Boolean, actions: SetupActions) {
     else state.installed?.let { "Link ${it.name}" } ?: state.suite?.let { "Add ${it.name}" } ?: "Add something else"
   val scrollState = rememberScrollState()
   val showSave = showSave(state)
-  Scaffold(
+  EnergyScaffold(
     topBar = { DeckTopBar(title, actions.onBack) },
     bottomBar = {
       if (showSave) {
-        Surface(color = MaterialTheme.colorScheme.surface) {
+        GlassPanel(shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp), modifier = Modifier.fillMaxWidth()) {
           Column(Modifier.fillMaxWidth().navigationBarsPadding().imePadding()) {
             if (scrollState.canScrollForward) {
-              HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+              EnergyDivider()
             }
             Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), contentAlignment = Alignment.Center) {
               MainButton(
@@ -83,6 +86,7 @@ fun SetupScreen(state: SetupState, isDesktop: Boolean, actions: SetupActions) {
       }
     },
   ) { padding ->
+    StageLight(hue = { EnergyHue.Cobalt }, gain = { 0.30f })
     Column(
       Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).imePadding().verticalScroll(scrollState).padding(16.dp),
       horizontalAlignment = Alignment.CenterHorizontally,
@@ -109,20 +113,27 @@ private fun InstalledHeader(app: InstalledApp) {
 private fun RepoCard(state: SetupState, actions: SetupActions) {
   DeckCard {
     CardTitle("GitHub repository", "Paste a link, type owner/name, or search by the app's name")
-    OutlinedTextField(
+    EnergyTextField(
       value = state.repoText,
       onValueChange = actions.onRepo,
       modifier = Modifier.fillMaxWidth(),
-      label = { Text("Link or owner/name") },
+      label = "Link or owner/name",
       singleLine = true,
       isError = state.error != null,
       supportingText =
-        (state.error ?: "Tap Find releases to use this repository".takeIf { showSave(state) && state.repoText.isNotBlank() && !state.repoReady })
-          ?.let { hint -> { Text(hint) } },
+        state.error ?: "Tap Find releases to use this repository".takeIf { showSave(state) && state.repoText.isNotBlank() && !state.repoReady },
       keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Uri, imeAction = ImeAction.Go),
       keyboardActions = KeyboardActions(onGo = { actions.onFind() }),
     )
-    if (state.loading || state.searching) LinearWavyProgressIndicator(Modifier.fillMaxWidth())
+    if (state.loading || state.searching) {
+      val motion = animationsEnabled()
+      val t = rememberContinuousEnergyTime(active = motion, periodSeconds = 1.8f, maxFps = 60)
+      EnergyBar(
+        progress = { if (!motion) 0.45f else 0.25f + 0.50f * ((sin(t.floatValue * 3.49f) + 1f) * 0.5f) },
+        hue = EnergyHue.Cobalt,
+        modifier = Modifier.fillMaxWidth(),
+      )
+    }
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
       MainButton("Find releases", actions.onFind, icon = DeckIcons.Download, enabled = state.repoText.isNotBlank() && !state.loading)
       TonalButton(

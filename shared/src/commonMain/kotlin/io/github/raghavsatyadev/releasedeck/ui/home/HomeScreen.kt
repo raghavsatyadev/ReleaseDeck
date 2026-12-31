@@ -1,5 +1,3 @@
-@file:OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
-
 package io.github.raghavsatyadev.releasedeck.ui.home
 
 import androidx.compose.foundation.layout.Arrangement
@@ -8,16 +6,13 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
@@ -26,16 +21,10 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
@@ -53,11 +42,18 @@ import androidx.compose.ui.unit.dp
 import io.github.raghavsatyadev.appkit.components.EmptyState
 import io.github.raghavsatyadev.appkit.components.ErrorState
 import io.github.raghavsatyadev.appkit.components.LoadingState
+import io.github.raghavsatyadev.appkit.energy.EnergyHue
+import io.github.raghavsatyadev.appkit.energy.EnergyIconButton
+import io.github.raghavsatyadev.appkit.energy.EnergyScaffold
+import io.github.raghavsatyadev.appkit.energy.EnergyThemeToggleButton
+import io.github.raghavsatyadev.appkit.energy.EnergyVolumetricOrb
+import io.github.raghavsatyadev.appkit.energy.GlassPanel
+import io.github.raghavsatyadev.appkit.energy.StageLight
+import io.github.raghavsatyadev.appkit.energy.energyTopBarColors
 import io.github.raghavsatyadev.appkit.motion.AppMotion
 import io.github.raghavsatyadev.appkit.motion.animationsEnabled
 import io.github.raghavsatyadev.appkit.nav3.sharedContainer
 import io.github.raghavsatyadev.appkit.theme.AppThemeMode
-import io.github.raghavsatyadev.appkit.theme.ui.ExpressiveThemeToggleButton
 import io.github.raghavsatyadev.releasedeck.engine.AppStatus
 import io.github.raghavsatyadev.releasedeck.engine.DeckState
 import io.github.raghavsatyadev.releasedeck.engine.status
@@ -71,6 +67,7 @@ import io.github.raghavsatyadev.releasedeck.ui.theme.DeckIcons
 import io.github.raghavsatyadev.releasedeck.ui.theme.DeckPreview
 
 /** All followed apps. From 840dp the chosen app opens beside the list instead of on its own screen. */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(
   state: DeckState,
@@ -81,21 +78,32 @@ fun HomeScreen(
   onAdd: () -> Unit,
   onSettings: () -> Unit,
 ) {
-  Scaffold(
-    contentWindowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal),
+  val stageHue =
+    when {
+      state.updatable.isNotEmpty() -> EnergyHue.Gold
+      state.apps.isNotEmpty() && state.apps.all { it.status() == AppStatus.UP_TO_DATE } -> EnergyHue.Emerald
+      else -> EnergyHue.Cobalt
+    }
+  EnergyScaffold(
     topBar = {
       TopAppBar(
-        colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface),
+        colors = energyTopBarColors(),
         title = { Text("ReleaseDeck", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold) },
         actions = {
           Row(Modifier.padding(end = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            ExpressiveThemeToggleButton(mode = theme, onModeChange = actions.onTheme)
-            IconButton(onClick = onSettings) { Icon(DeckIcons.Settings, contentDescription = "Settings") }
+            EnergyThemeToggleButton(
+              mode = theme,
+              onModeChange = actions.onTheme,
+              toLightLabel = "Switch to light theme",
+              toDarkLabel = "Switch to dark theme",
+            )
+            EnergyIconButton(onClick = onSettings) { Icon(DeckIcons.Settings, contentDescription = "Settings") }
           }
         },
       )
     },
   ) { padding ->
+    StageLight(hue = { stageHue }, gain = { 0.32f })
     BoxWithConstraints(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding)) {
       val wide = maxWidth >= 840.dp
       when {
@@ -127,10 +135,9 @@ private fun TwoPanes(state: DeckState, actions: DeckActions, onEdit: (TrackedApp
   LaunchedEffect(app.id) { chosen = app.id }
   Row(Modifier.fillMaxSize()) {
     AppList(state, app.id, actions, { chosen = it }, onAdd, Modifier.width(440.dp).fillMaxHeight(), morph = false)
-    Surface(
-      Modifier.weight(1f).fillMaxHeight().padding(end = 16.dp, top = 8.dp),
+    GlassPanel(
+      modifier = Modifier.weight(1f).fillMaxHeight().padding(end = 16.dp, top = 8.dp),
       shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
-      color = MaterialTheme.colorScheme.surfaceContainerLowest,
     ) {
       DetailContent(app, state.jobs[app.id], actions, onEdit = { onEdit(app) }, onRemoved = { chosen = null })
     }
@@ -189,13 +196,15 @@ private fun AppList(
       item(key = "check") { CheckCard(state, actions.onCheck, Modifier.fillMaxWidth()) }
       sections.forEach { section(it, state, selected, actions, onOpen, morph, motion) }
     }
-    ExtendedFloatingActionButton(
+    EnergyVolumetricOrb(
       onClick = onAdd,
+      active = true,
+      hue = EnergyHue.Cobalt,
+      size = 60.dp,
       modifier = Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = bottom + 16.dp),
-      // Material hides the text from screen readers here, so the icon carries the name.
-      icon = { Icon(DeckIcons.Add, contentDescription = "Add app") },
-      text = { Text("Add app") },
-    )
+    ) {
+      Icon(DeckIcons.Add, contentDescription = "Add app")
+    }
   }
 }
 
