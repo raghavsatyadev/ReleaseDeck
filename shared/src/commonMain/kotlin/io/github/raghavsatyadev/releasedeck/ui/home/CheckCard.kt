@@ -16,13 +16,10 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import io.github.raghavsatyadev.appkit.energy.AuroraShape
 import io.github.raghavsatyadev.appkit.energy.EnergyBar
 import io.github.raghavsatyadev.appkit.energy.EnergyCometPill
 import io.github.raghavsatyadev.appkit.energy.EnergyHue
 import io.github.raghavsatyadev.appkit.energy.GlassPanel
-import io.github.raghavsatyadev.appkit.energy.aurora
-import io.github.raghavsatyadev.appkit.energy.rememberEnergyTime
 import io.github.raghavsatyadev.releasedeck.engine.AppStatus
 import io.github.raghavsatyadev.releasedeck.engine.CheckState
 import io.github.raghavsatyadev.releasedeck.engine.DeckState
@@ -44,21 +41,18 @@ fun CheckCard(state: DeckState, onCheck: () -> Unit, modifier: Modifier = Modifi
     when {
       check is CheckState.Running -> EnergyHue.Cobalt
       updates > 0 -> EnergyHue.Gold
-      state.apps.isNotEmpty() && state.apps.all { it.status() == AppStatus.UP_TO_DATE } -> EnergyHue.Emerald
+      state.apps.isNotEmpty() && state.apps.all { it.status() == AppStatus.UP_TO_DATE } ->
+        EnergyHue.Emerald
       else -> EnergyHue.Cobalt
     }
-  val cardTime = rememberEnergyTime(cardHue, check)
   GlassPanel(
     modifier = modifier.fillMaxWidth(),
     shape = androidx.compose.foundation.shape.RoundedCornerShape(26.dp),
     hue = cardHue,
-    glow = { 0.40f },
+    glow = { 0.45f },
   ) {
     Column(
-      Modifier
-        .fillMaxWidth()
-        .aurora(hue = { cardHue }, shape = AuroraShape.HORIZON, time = cardTime, lift = 0.42f, gain = { 0.26f })
-        .padding(20.dp),
+      Modifier.fillMaxWidth().padding(20.dp),
       verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
       Row(
@@ -73,7 +67,11 @@ fun CheckCard(state: DeckState, onCheck: () -> Unit, modifier: Modifier = Modifi
             style = MaterialTheme.typography.headlineSmall.tabular,
             fontWeight = FontWeight.Bold,
           )
-          Text(detail(state), style = MaterialTheme.typography.bodyMedium.tabular, color = MaterialTheme.colorScheme.onSurfaceVariant)
+          Text(
+            detail(state),
+            style = MaterialTheme.typography.bodyMedium.tabular,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+          )
         }
         if (check is CheckState.Running) {
           EnergyCometPill(
@@ -96,12 +94,15 @@ fun CheckCard(state: DeckState, onCheck: () -> Unit, modifier: Modifier = Modifi
             CheckState.Ready -> "Check updates"
             is CheckState.Running -> "Checking"
             is CheckState.NextAt -> "Next check in ${waitText(check.at - state.now)}"
-            is CheckState.RetryFailed -> if (check.count == 1) "Retry 1 app" else "Retry ${check.count} apps"
+            is CheckState.RetryFailed ->
+              if (check.count == 1) "Retry 1 app" else "Retry ${check.count} apps"
             is CheckState.RateLimited -> "Try again in ${waitText(check.at - state.now)}"
           },
         onClick = onCheck,
         modifier = Modifier.fillMaxWidth(),
-        icon = if (check is CheckState.NextAt || check is CheckState.RateLimited) DeckIcons.History else DeckIcons.Refresh,
+        icon =
+          if (check is CheckState.NextAt || check is CheckState.RateLimited) DeckIcons.History
+          else DeckIcons.Refresh,
         enabled = check == CheckState.Ready || check is CheckState.RetryFailed,
       )
     }
@@ -115,7 +116,8 @@ private fun headline(state: DeckState): String {
   return when {
     updates == 1 -> "1 update"
     updates > 1 -> "$updates updates"
-    state.lastCheckAt == 0L && state.apps.any { it.status() == AppStatus.UNCHECKED } -> "Ready to check"
+    state.lastCheckAt == 0L && state.apps.any { it.status() == AppStatus.UNCHECKED } ->
+      "Ready to check"
     state.apps.any { it.status().needsAttention } -> "No updates found"
     else -> "Everything is up to date"
   }
@@ -127,16 +129,27 @@ private fun detail(state: DeckState): String =
     is CheckState.RateLimited ->
       if (state.hasToken) "GitHub's hourly limit is used up"
       else "GitHub's hourly limit is used up. A free token in Settings raises it"
-    is CheckState.RetryFailed -> "The last check got no answer for some apps. Retrying them does not use today's check"
-    CheckState.Ready if state.apps.any { it.needsCheck && it.error != null } -> "The last try did not reach every app"
-    else -> if (state.lastCheckAt == 0L) "No full check yet" else "Last checked ${agoText(state.now - state.lastCheckAt)}"
+    is CheckState.RetryFailed ->
+      "The last check got no answer for some apps. Retrying them does not use today's check"
+    CheckState.Ready if state.apps.any { it.needsCheck && it.error != null } ->
+      "The last try did not reach every app"
+    else ->
+      if (state.lastCheckAt == 0L) "No full check yet"
+      else "Last checked ${agoText(state.now - state.lastCheckAt)}"
   }
 
 internal val AppStatus.needsAttention: Boolean
   get() =
     when (this) {
-      AppStatus.UNCLEAR, AppStatus.NO_FILE, AppStatus.NO_RELEASE, AppStatus.ERROR, AppStatus.NOT_INSTALLED -> true
-      AppStatus.UPDATE, AppStatus.UP_TO_DATE, AppStatus.SKIPPED, AppStatus.UNCHECKED -> false
+      AppStatus.UNCLEAR,
+      AppStatus.NO_FILE,
+      AppStatus.NO_RELEASE,
+      AppStatus.ERROR,
+      AppStatus.NOT_INSTALLED -> true
+      AppStatus.UPDATE,
+      AppStatus.UP_TO_DATE,
+      AppStatus.SKIPPED,
+      AppStatus.UNCHECKED -> false
     }
 
 @Composable
@@ -148,9 +161,7 @@ private fun CheckCardSample() {
   }
 }
 
-@Preview
-@Composable
-private fun CheckCardPreview() = DeckPreview { CheckCardSample() }
+@Preview @Composable private fun CheckCardPreview() = DeckPreview { CheckCardSample() }
 
 @Preview
 @Composable
