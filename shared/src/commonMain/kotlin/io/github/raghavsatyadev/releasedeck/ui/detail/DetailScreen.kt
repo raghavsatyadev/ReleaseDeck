@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
@@ -94,7 +93,7 @@ fun DetailContent(
   modifier: Modifier = Modifier,
 ) = key(app.id) {
   Column(
-    modifier.fillMaxSize().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(16.dp),
+    modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 24.dp),
     horizontalAlignment = Alignment.CenterHorizontally,
   ) {
     Column(Modifier.widthIn(max = 712.dp).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -191,7 +190,7 @@ private fun Hint(text: String, error: Boolean = false) =
 @Composable
 private fun ManageGroup(app: TrackedApp, actions: DeckActions, onEdit: () -> Unit, onRemoved: () -> Unit) {
   var confirm by remember { mutableStateOf(false) }
-  Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+  Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
     GroupRow(
       "Open on GitHub", app.repo, 0, 3,
       onClick = { actions.onOpenUrl(app.latestUrl ?: "https://github.com/${app.repo}") },

@@ -13,13 +13,13 @@ import io.github.raghavsatyadev.appkit.energy.energyLightColorScheme
 import io.github.raghavsatyadev.appkit.theme.AppThemeMode
 import io.github.raghavsatyadev.appkit.theme.ui.ExpressiveAppTheme
 
-/** Corners of one row in a grouped list: 24dp outside, 4dp inside. */
+/** Corners of one row in a grouped list: 22dp outside, 10dp inside. */
 fun segmentedItemShape(index: Int, count: Int): RoundedCornerShape {
-  if (count <= 1) return RoundedCornerShape(24.dp)
+  if (count <= 1) return RoundedCornerShape(22.dp)
   return when (index) {
-    0 -> RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 4.dp, bottomEnd = 4.dp)
-    count - 1 -> RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
-    else -> RoundedCornerShape(4.dp)
+    0 -> RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp, bottomStart = 10.dp, bottomEnd = 10.dp)
+    count - 1 -> RoundedCornerShape(topStart = 10.dp, topEnd = 10.dp, bottomStart = 22.dp, bottomEnd = 22.dp)
+    else -> RoundedCornerShape(10.dp)
   }
 }
 

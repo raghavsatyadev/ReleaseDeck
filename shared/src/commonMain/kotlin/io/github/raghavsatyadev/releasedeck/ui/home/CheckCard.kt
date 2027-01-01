@@ -52,21 +52,21 @@ fun CheckCard(state: DeckState, onCheck: () -> Unit, modifier: Modifier = Modifi
     modifier = modifier.fillMaxWidth(),
     shape = androidx.compose.foundation.shape.RoundedCornerShape(26.dp),
     hue = cardHue,
-    glow = { 0.55f },
+    glow = { 0.40f },
   ) {
     Column(
       Modifier
         .fillMaxWidth()
-        .aurora(hue = { cardHue }, shape = AuroraShape.HORIZON, time = cardTime, gain = { 0.44f })
-        .padding(18.dp),
-      verticalArrangement = Arrangement.spacedBy(12.dp),
+        .aurora(hue = { cardHue }, shape = AuroraShape.HORIZON, time = cardTime, lift = 0.42f, gain = { 0.26f })
+        .padding(20.dp),
+      verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
       Row(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.Top,
       ) {
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
           Text(
             headline(state),
             Modifier.semantics { liveRegion = LiveRegionMode.Polite },

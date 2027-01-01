@@ -62,7 +62,7 @@ fun FileList(files: List<AssetDto>, releases: List<ReleaseDto>, chosen: AssetDto
       else files.take(DEFAULT_VISIBLE_FILES - 1) + chosen
     }
   Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-    Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+    Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
       visible.forEachIndexed { i, file ->
         val tag = releases.firstOrNull { file in it.assets }?.tag
         Choice(file.name, listOfNotNull(tag, sizeText(file.size)).joinToString(" · "), file == chosen, i, visible.size) { onChoose(file) }
@@ -98,7 +98,7 @@ fun SwitchCard(title: String, hint: String, on: Boolean, onChange: (Boolean) -> 
     modifier = Modifier.fillMaxWidth().clip(shape).toggleable(on, role = Role.Switch, onValueChange = onChange),
     shape = shape,
   ) {
-    Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.padding(20.dp), horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
       CardTitle(title, hint, Modifier.weight(1f))
       EnergySwitch(checked = on, onCheckedChange = null)
     }
@@ -121,7 +121,7 @@ fun DesktopSection(state: SetupState, actions: SetupActions) {
     )
   }
   if (state.installed != null || state.editing?.registryName != null) {
-    Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+    Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
       CardTitle("Installed version", modifier = Modifier.padding(start = 4.dp, bottom = 8.dp))
       Choice("Read it from Windows", "For apps that show the same version number as the release", state.source == VersionSource.REGISTRY, 0, 2) {
         actions.onSource(VersionSource.REGISTRY)

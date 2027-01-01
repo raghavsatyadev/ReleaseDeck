@@ -150,7 +150,7 @@ private fun RepoCard(state: SetupState, actions: SetupActions) {
 private fun Results(results: List<RepoDto>, onChoose: (String) -> Unit) {
   Column {
     SectionHeader(if (results.isEmpty()) "No repository found" else "Is it one of these?", Modifier.padding(bottom = 8.dp))
-    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
       results.forEachIndexed { i, repo ->
         GroupRow(
           title = repo.fullName,

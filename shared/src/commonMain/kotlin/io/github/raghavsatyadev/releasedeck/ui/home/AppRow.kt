@@ -102,7 +102,7 @@ fun JobProgress(job: UpdateJob, modifier: Modifier = Modifier) {
 
 @Composable
 private fun AppRowSample() {
-  Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+  Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
     val jobs = listOf(null, UpdateJob.Downloading(0.4f), UpdateJob.Failed("The download failed. Check your connection and the free space"))
     jobs.forEachIndexed { i, job -> AppRow(PreviewApps.update, job, i, jobs.size, selected = false, {}, {}, {}, {}) }
   }

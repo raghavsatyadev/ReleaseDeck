@@ -5,13 +5,10 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
@@ -55,6 +52,7 @@ import io.github.raghavsatyadev.appkit.motion.animationsEnabled
 import io.github.raghavsatyadev.appkit.nav3.sharedContainer
 import io.github.raghavsatyadev.appkit.theme.AppThemeMode
 import io.github.raghavsatyadev.releasedeck.engine.AppStatus
+import io.github.raghavsatyadev.releasedeck.engine.CheckState
 import io.github.raghavsatyadev.releasedeck.engine.DeckState
 import io.github.raghavsatyadev.releasedeck.engine.status
 import io.github.raghavsatyadev.releasedeck.model.TrackedApp
@@ -80,6 +78,7 @@ fun HomeScreen(
 ) {
   val stageHue =
     when {
+      state.check is CheckState.Running -> EnergyHue.Cobalt
       state.updatable.isNotEmpty() -> EnergyHue.Gold
       state.apps.isNotEmpty() && state.apps.all { it.status() == AppStatus.UP_TO_DATE } -> EnergyHue.Emerald
       else -> EnergyHue.Cobalt
@@ -90,7 +89,7 @@ fun HomeScreen(
         colors = energyTopBarColors(),
         title = { Text("ReleaseDeck", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold) },
         actions = {
-          Row(Modifier.padding(end = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+          Row(Modifier.padding(end = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             EnergyThemeToggleButton(
               mode = theme,
               onModeChange = actions.onTheme,
@@ -185,13 +184,12 @@ private fun AppList(
     }
   }
   val motion = animationsEnabled()
-  val bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
   Box(modifier.fillMaxSize()) {
     LazyColumn(
       state = listState,
       modifier = Modifier.fillMaxSize(),
-      contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = bottom + 96.dp),
-      verticalArrangement = Arrangement.spacedBy(2.dp),
+      contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 104.dp),
+      verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
       item(key = "check") { CheckCard(state, actions.onCheck, Modifier.fillMaxWidth()) }
       sections.forEach { section(it, state, selected, actions, onOpen, morph, motion) }
@@ -201,7 +199,7 @@ private fun AppList(
       active = true,
       hue = EnergyHue.Cobalt,
       size = 60.dp,
-      modifier = Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = bottom + 16.dp),
+      modifier = Modifier.align(Alignment.BottomEnd).padding(end = 20.dp, bottom = 20.dp),
     ) {
       Icon(DeckIcons.Add, contentDescription = "Add app")
     }
@@ -223,7 +221,7 @@ private fun LazyListScope.section(
   item(key = section.title) {
     SectionHeader(
       "${section.title} (${section.apps.size})",
-      Modifier.animateItem(placementSpec = placement).padding(top = 14.dp, bottom = 6.dp),
+      Modifier.animateItem(placementSpec = placement).padding(top = 18.dp, bottom = 6.dp),
       action =
         if (section.title == UPDATES && state.updatable.size > 1) ({ MainButton("Update all", actions.onUpdateAll, icon = DeckIcons.Download) })
         else null,

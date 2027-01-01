@@ -158,10 +158,15 @@ fun DeckShell(
           )
         }
       }
-      // On Home the message sits above the "Add app" button; on Setup, above the Save bar.
+      // On Home the message sits cleanly above the "Add app" orb; on Setup, above the Save bar.
       val route = backStack.lastOrNull()
       val setupHasSave = state.setup.loadedRepo != null || state.setup.editing != null
-      val lift = if (route == HomeRoute || (route == SetupRoute && setupHasSave)) 80.dp else 8.dp
+      val lift =
+        when {
+          route == HomeRoute -> 92.dp
+          route == SetupRoute && setupHasSave -> 88.dp
+          else -> 16.dp
+        }
       EnergySnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().imePadding().padding(bottom = lift))
     }
   }

@@ -5,13 +5,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
-import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.exclude
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
@@ -69,7 +65,6 @@ fun AddScreen(
 ) {
   EnergyScaffold(topBar = { DeckTopBar("Add apps", onBack) }) { padding ->
     StageLight(hue = { EnergyHue.Cobalt }, gain = { 0.30f })
-    val navigation = WindowInsets.navigationBars.exclude(WindowInsets.ime).asPaddingValues()
     Box(
       Modifier.fillMaxSize()
         .padding(padding)
@@ -83,8 +78,8 @@ fun AddScreen(
       }
       LazyColumn(
         Modifier.widthIn(max = 712.dp).fillMaxSize(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = navigation.calculateBottomPadding() + 24.dp),
-        verticalArrangement = Arrangement.spacedBy(2.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 18.dp, bottom = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
       ) {
         item(key = "search") { SearchField(state.query, onSearch) }
         if (isDesktop) item(key = "manual") { ManualRow { onPick(null) } }
@@ -129,7 +124,7 @@ private fun ManualRow(onClick: () -> Unit) {
 
 private fun LazyListScope.apps(title: String, apps: List<FoundApp>, onPick: (FoundApp) -> Unit, action: (@Composable () -> Unit)?) {
   if (apps.isEmpty()) return
-  item(key = title) { SectionHeader("$title (${apps.size})", Modifier.padding(top = 14.dp, bottom = 6.dp), action) }
+  item(key = title) { SectionHeader("$title (${apps.size})", Modifier.padding(top = 18.dp, bottom = 6.dp), action) }
   itemsIndexed(apps, key = { _, found -> found.app.id }) { index, found ->
     GroupRow(
       title = found.app.name,
@@ -145,7 +140,7 @@ private fun LazyListScope.apps(title: String, apps: List<FoundApp>, onPick: (Fou
 
 private fun LazyListScope.suite(apps: List<SuiteApp>, onPick: (SuiteApp) -> Unit) {
   if (apps.isEmpty()) return
-  item(key = "suite") { SectionHeader("More apps by Raghav", Modifier.padding(top = 14.dp, bottom = 6.dp)) }
+  item(key = "suite") { SectionHeader("More apps by Raghav", Modifier.padding(top = 18.dp, bottom = 6.dp)) }
   // Prefixed, so a key never equals a package name.
   itemsIndexed(apps, key = { _, app -> "suite:${app.repo}" }) { index, app ->
     GroupRow(

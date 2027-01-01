@@ -82,7 +82,7 @@ fun DeckCard(
     hue = hue,
     glow = glow,
   ) {
-    Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp), content = content)
+    Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp), content = content)
   }
 }
 
@@ -127,22 +127,22 @@ fun GroupRow(
   val scheme = MaterialTheme.colorScheme
   val appHue = LocalAppEnergyHue.current
   val radiusSpec = AppMotion.effectsOrSnap<Dp>(animationsEnabled())
-  val topRadius by animateDpAsState(if (count <= 1 || index == 0) 24.dp else 6.dp, radiusSpec, label = "topRadius")
-  val bottomRadius by animateDpAsState(if (count <= 1 || index == count - 1) 24.dp else 6.dp, radiusSpec, label = "bottomRadius")
+  val topRadius by animateDpAsState(if (count <= 1 || index == 0) 22.dp else 10.dp, radiusSpec, label = "topRadius")
+  val bottomRadius by animateDpAsState(if (count <= 1 || index == count - 1) 22.dp else 10.dp, radiusSpec, label = "bottomRadius")
   val shape = RoundedCornerShape(topStart = topRadius, topEnd = topRadius, bottomStart = bottomRadius, bottomEnd = bottomRadius)
   GlassPanel(
     modifier = modifier.fillMaxWidth(),
     shape = shape,
     hue = if (selected) appHue else null,
-    glow = { if (selected) 0.45f else 0f },
+    glow = { if (selected) 0.40f else 0f },
   ) {
     Column(
       (if (onClick == null) Modifier else Modifier.clip(shape).clickable(onClick = onClick))
-        .padding(horizontal = 14.dp, vertical = 12.dp)
+        .padding(horizontal = 16.dp, vertical = 14.dp)
     ) {
-      Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+      Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
         leading?.invoke()
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
           Text(
             title,
             style = MaterialTheme.typography.titleSmall,
@@ -202,7 +202,7 @@ private fun RowScope.ButtonLabel(text: String, icon: ImageVector?) {
 private fun GroupsSample() {
   Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
     SectionHeader("Updates") { MainButton("Update all", {}, icon = DeckIcons.Download) }
-    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
       GroupRow("VLC", "3.6.2 → 3.6.5", 0, 2, leading = { RowIcon(DeckIcons.Folder) }, trailing = { TonalButton("Update", {}) })
       GroupRow("NewPipe", "Selected", 1, 2, selected = true, leading = { RowIcon(DeckIcons.Key) })
     }
